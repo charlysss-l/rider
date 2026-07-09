@@ -6,6 +6,6 @@ CREATE TABLE users (
     email VARCHAR(150) UNIQUE NOT NULL,
     phone VARCHAR(20) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    role yser_role NOT NULL DEFAULT 'customer',
+    role user_role NOT NULL DEFAULT 'customer',
     created_at TIMESTAMP DEFAULT NOW()
 );

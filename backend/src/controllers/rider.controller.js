@@ -1,0 +1,47 @@
+const pool = require("../config/db");
+
+// Rider submits/updates their own documents
+exports.submitDocuments = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { licenseNumber, licenseDocUrl, governmentIdUrl, vehiclePlate, vehicleModel, vehicleDocUrl } = req.body;
+
+    const result = await pool.query(
+      `UPDATE rider_profiles
+       SET license_number = $1,
+           license_doc_url = $2,
+           government_id_url = $3,
+           vehicle_plate = $4,
+           vehicle_model = $5,
+           vehicle_doc_url = $6,
+           approval_status = 'pending'
+       WHERE user_id = $7
+       RETURNING *`,
+      [licenseNumber, licenseDocUrl, governmentIdUrl, vehiclePlate, vehicleModel, vehicleDocUrl, userId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Rider profile not found" });
+    }
+
+    res.json({ message: "Documents submitted, awaiting approval", profile: result.rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Rider checks their own approval status
+exports.getMyProfile = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const result = await pool.query("SELECT * FROM rider_profiles WHERE user_id = $1", [userId]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Rider profile not found" });
+    }
+
+    res.json({ profile: result.rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};

@@ -21,6 +21,13 @@ exports.register = async (req, res) => {
 
     const user = result.rows[0];
 
+    if (user.role === "rider") {
+      await pool.query(
+        `INSERT INTO rider_profiles (user_id) VALUES ($1)`,
+        [user.id]
+      );
+    }
+
     const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, {
       expiresIn: "1h",
     });
