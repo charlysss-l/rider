@@ -1,6 +1,5 @@
 const pool = require("../config/db");
 
-// Admin views all riders pending approval
 exports.getPendingRiders = async (req, res) => {
   try {
     const result = await pool.query(
@@ -15,7 +14,6 @@ exports.getPendingRiders = async (req, res) => {
   }
 };
 
-// Admin approves or rejects a specific rider
 exports.updateRiderApproval = async (req, res) => {
   try {
     const { riderId } = req.params;

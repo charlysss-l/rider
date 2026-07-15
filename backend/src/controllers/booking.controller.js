@@ -1,6 +1,5 @@
 const pool = require("../config/db");
 
-// Customer creates a new booking request
 exports.createBooking = async (req, res) => {
   try {
     const customerId = req.user.id;
@@ -29,7 +28,6 @@ exports.createBooking = async (req, res) => {
   }
 };
 
-// Rider views all pending (unclaimed) bookings
 exports.getPendingBookings = async (req, res) => {
   try {
     const result = await pool.query(
@@ -41,7 +39,6 @@ exports.getPendingBookings = async (req, res) => {
   }
 };
 
-// Rider accepts a specific booking
 exports.acceptBooking = async (req, res) => {
   try {
     const riderId = req.user.id;
@@ -66,7 +63,6 @@ exports.acceptBooking = async (req, res) => {
   }
 };
 
-// Rider or customer updates booking status (picked up, in progress, completed, cancelled)
 exports.updateBookingStatus = async (req, res) => {
   try {
     const { bookingId } = req.params;
@@ -92,7 +88,6 @@ exports.updateBookingStatus = async (req, res) => {
   }
 };
 
-// Customer or rider views their own bookings (history)
 exports.getMyBookings = async (req, res) => {
   try {
     const userId = req.user.id;

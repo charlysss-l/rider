@@ -1,6 +1,5 @@
 const pool = require("../config/db");
 
-// Rider submits/updates their own documents
 exports.submitDocuments = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -30,7 +29,6 @@ exports.submitDocuments = async (req, res) => {
   }
 };
 
-// Rider checks their own approval status
 exports.getMyProfile = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -45,3 +43,4 @@ exports.getMyProfile = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
