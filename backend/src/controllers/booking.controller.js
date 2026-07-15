@@ -1,0 +1,112 @@
+const pool = require("../config/db");
+
+// Customer creates a new booking request
+exports.createBooking = async (req, res) => {
+  try {
+    const customerId = req.user.id;
+    const {
+      pickupAddress, pickupLat, pickupLng,
+      destinationAddress, destinationLat, destinationLng,
+      estimatedFare
+    } = req.body;
+
+    if (!pickupAddress || !destinationAddress) {
+      return res.status(400).json({ message: "Pickup and destination addresses are required" });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO bookings
+        (customer_id, pickup_address, pickup_lat, pickup_lng,
+         destination_address, destination_lat, destination_lng, estimated_fare)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *`,
+      [customerId, pickupAddress, pickupLat, pickupLng, destinationAddress, destinationLat, destinationLng, estimatedFare]
+    );
+
+    res.status(201).json({ message: "Booking created", booking: result.rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Rider views all pending (unclaimed) bookings
+exports.getPendingBookings = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT * FROM bookings WHERE status = 'pending' ORDER BY created_at ASC`
+    );
+    res.json({ bookings: result.rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Rider accepts a specific booking
+exports.acceptBooking = async (req, res) => {
+  try {
+    const riderId = req.user.id;
+    const { bookingId } = req.params;
+
+    // Only claim it if it's still pending — prevents two riders accepting the same ride
+    const result = await pool.query(
+      `UPDATE bookings
+       SET rider_id = $1, status = 'accepted', updated_at = NOW()
+       WHERE id = $2 AND status = 'pending'
+       RETURNING *`,
+      [riderId, bookingId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(409).json({ message: "Booking no longer available" });
+    }
+
+    res.json({ message: "Booking accepted", booking: result.rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Rider or customer updates booking status (picked up, in progress, completed, cancelled)
+exports.updateBookingStatus = async (req, res) => {
+  try {
+    const { bookingId } = req.params;
+    const { status } = req.body;
+    const validStatuses = ["in_progress", "completed", "cancelled"];
+
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ message: "Invalid status" });
+    }
+
+    const result = await pool.query(
+      `UPDATE bookings SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING *`,
+      [status, bookingId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    res.json({ message: `Booking updated to ${status}`, booking: result.rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Customer or rider views their own bookings (history)
+exports.getMyBookings = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const role = req.user.role;
+
+    const column = role === "rider" ? "rider_id" : "customer_id";
+
+    const result = await pool.query(
+      `SELECT * FROM bookings WHERE ${column} = $1 ORDER BY created_at DESC`,
+      [userId]
+    );
+
+    res.json({ bookings: result.rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
