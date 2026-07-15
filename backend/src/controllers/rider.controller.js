@@ -44,3 +44,22 @@ exports.getMyProfile = async (req, res) => {
   }
 };
 
+exports.toggleOnlineStatus = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { isOnline } = req.body;
+
+    const result = await pool.query(
+      `UPDATE rider_profiles SET is_online = $1 WHERE user_id = $2 RETURNING *`,
+      [isOnline, userId]
+    );
+
+    if (result.rows.length === 0){
+      return res.status(404).json({ message: "Rider profile not found" });
+    }
+
+    res.json({ message: `Rider is now ${isOnline ? "online" : "offline"}`, profile: result.rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};

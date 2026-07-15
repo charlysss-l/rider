@@ -22,7 +22,13 @@ exports.createBooking = async (req, res) => {
       [customerId, pickupAddress, pickupLat, pickupLng, destinationAddress, destinationLat, destinationLng, estimatedFare]
     );
 
-    res.status(201).json({ message: "Booking created", booking: result.rows[0] });
+    const booking = result.rows[0];
+
+    // Notify all online riders instantly
+    const io = req.app.get("io");
+    io.to("riders").emit("new_booking", booking);
+
+    res.status(201).json({ message: "Booking created", booking });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

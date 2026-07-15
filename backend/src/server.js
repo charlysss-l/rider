@@ -1,5 +1,7 @@
 require("dotenv").config();
 const express = require("express");
+const http = require("http");
+const { Server } = require("socket.io");
 const pool = require("./config/db");
 const authRoutes = require("./routes/auth.routes");
 const riderRoutes = require("./routes/rider.routes");
@@ -29,6 +31,16 @@ app.use("/api/rider", riderRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/bookings", bookingRoutes);
 
-app.listen(PORT, () => {
+const server = http.createServer(app);
+
+const io = new Server(server, {
+    cors: { origin: "*" }
+});
+
+app.set("io", io);
+
+require("./sockets/index")(io);
+
+server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
 });
