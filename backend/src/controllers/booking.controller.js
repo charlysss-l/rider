@@ -50,7 +50,6 @@ exports.acceptBooking = async (req, res) => {
     const riderId = req.user.id;
     const { bookingId } = req.params;
 
-    // Only claim it if it's still pending — prevents two riders accepting the same ride
     const result = await pool.query(
       `UPDATE bookings
        SET rider_id = $1, status = 'accepted', updated_at = NOW()
@@ -62,6 +61,11 @@ exports.acceptBooking = async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(409).json({ message: "Booking no longer available" });
     }
+
+    const booking = result.rows[0];
+
+    const io = req.app.get("io");
+    io.notifyUser(booking.customer_id, "booking_status_changed", booking);
 
     res.json({ message: "Booking accepted", booking: result.rows[0] });
   } catch (err) {
@@ -87,6 +91,11 @@ exports.updateBookingStatus = async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ message: "Booking not found" });
     }
+
+    const booking = result.rows[0];
+
+    const io = req.app.get("io");
+    io.notifyUser(booking.customer_id, "booking_status_changed", booking);
 
     res.json({ message: `Booking updated to ${status}`, booking: result.rows[0] });
   } catch (err) {
