@@ -28,6 +28,31 @@ module.exports = (io) => {
 
         socket.on("disconnect", () => {
             console.log(`Socket disconnected: ${socket.id}`);
+            connectedUsers.delete(socket.user.id);
+        });
+
+        socket.on("location_update", async (data) => {
+            const { bookingId, lat, lng } = data;
+
+            if (!bookingId || lat === undefined || lng === undefined) return;
+
+            if (socket.user.role !== "rider") return;
+
+            const pool = require("../config/db");
+            try {
+                const result = await pool.query(
+                    "SELECT customer_id FROM bookings WHERE id = $1 AND rider_id = $2",
+                    [bookingId, socket.user.id]
+                );
+
+                if (result.rows.length === 0) return;
+
+                const customerId = result.rows[0].customer_id;
+
+                io.notifyUser(customerId, "rider_location", { bookingId, lat, lng });
+            } catch (err) {
+                console.log("Failed to relay location:", err.message);
+            }
         });
     });
 
