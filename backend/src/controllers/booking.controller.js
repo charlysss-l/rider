@@ -6,20 +6,23 @@ exports.createBooking = async (req, res) => {
     const {
       pickupAddress, pickupLat, pickupLng,
       destinationAddress, destinationLat, destinationLng,
-      estimatedFare
+      estimatedFare, paymentMethod
     } = req.body;
 
     if (!pickupAddress || !destinationAddress) {
       return res.status(400).json({ message: "Pickup and destination addresses are required" });
     }
 
+    const validMethods = ["cash", "online"];
+    const method = validMethods.includes(paymentMethod) ? paymentMethod : "cash";
+
     const result = await pool.query(
       `INSERT INTO bookings
         (customer_id, pickup_address, pickup_lat, pickup_lng,
-         destination_address, destination_lat, destination_lng, estimated_fare)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         destination_address, destination_lat, destination_lng, estimated_fare, payment_method)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
-      [customerId, pickupAddress, pickupLat, pickupLng, destinationAddress, destinationLat, destinationLng, estimatedFare]
+      [customerId, pickupAddress, pickupLat, pickupLng, destinationAddress, destinationLat, destinationLng, estimatedFare, method]
     );
 
     const booking = result.rows[0];
