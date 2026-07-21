@@ -7,6 +7,7 @@ const authRoutes = require("./routes/auth.routes");
 const riderRoutes = require("./routes/rider.routes");
 const adminRoutes = require("./routes/admin.routes");
 const bookingRoutes = require("./routes/booking.routes");
+const paymentRoutes = require("./routes/payment.routes");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -30,6 +31,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/rider", riderRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/payments", paymentRoutes);
 
 const server = http.createServer(app);
 

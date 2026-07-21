@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { processPaymentForBooking } = require("./payment.controller");
 
 exports.createBooking = async (req, res) => {
   try {
@@ -96,6 +97,10 @@ exports.updateBookingStatus = async (req, res) => {
     }
 
     const booking = result.rows[0];
+
+    if (status === "completed"){
+      await processPaymentForBooking(booking);
+    }
 
     const io = req.app.get("io");
     io.notifyUser(booking.customer_id, "booking_status_changed", booking);
