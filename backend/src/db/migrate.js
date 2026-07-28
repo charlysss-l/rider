@@ -4,7 +4,6 @@ const path = require("path");
 const pool = require("../config/db");
 
 async function migrate() {
-  // Ensure the tracking table exists
   await pool.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       filename VARCHAR(255) PRIMARY KEY,
