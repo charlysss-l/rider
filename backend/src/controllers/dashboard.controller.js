@@ -1,6 +1,5 @@
 const pool = require("../config/db");
 
-// Overall counts + what's happening right now
 exports.getStats = async (req, res) => {
   try {
     const totalCustomers = await pool.query("SELECT COUNT(*) FROM users WHERE role = 'customer'");
@@ -23,7 +22,6 @@ exports.getStats = async (req, res) => {
   }
 };
 
-// Revenue totals, broken down by day/week/month
 exports.getRevenue = async (req, res) => {
   try {
     const today = await pool.query(
@@ -59,7 +57,6 @@ exports.getRevenue = async (req, res) => {
   }
 };
 
-// Ride completion/cancellation breakdown
 exports.getRideStats = async (req, res) => {
   try {
     const result = await pool.query(

@@ -1,6 +1,5 @@
 const pool = require("../config/db");
 
-// Called internally when a booking is completed — processes the payment
 exports.processPaymentForBooking = async (booking) => {
   const settingsResult = await pool.query("SELECT commission_rate FROM platform_settings WHERE id = 1");
   const commissionRate = parseFloat(settingsResult.rows[0].commission_rate);
