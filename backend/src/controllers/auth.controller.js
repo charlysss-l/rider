@@ -72,6 +72,7 @@ exports.login = async (req, res) => {
       token,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("LOGIN ERROR FULL DETAILS:", err);
+    res.status(500).json({ error: err.message || "unknown", name: err.name, code: err.code });
   }
 };

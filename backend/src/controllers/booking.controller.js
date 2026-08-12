@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const { processPaymentForBooking } = require("./payment.controller");
+const notify = require("../utils/notify");
 
 exports.createBooking = async (req, res) => {
   try {
@@ -70,8 +71,9 @@ exports.acceptBooking = async (req, res) => {
 
     const io = req.app.get("io");
     io.notifyUser(booking.customer_id, "booking_status_changed", booking);
+    await notify(io, booking.customer_id, "Ride Accepted", "A rider has accepted your booking!", "booking_accepted");
 
-    res.json({ message: "Booking accepted", booking: result.rows[0] });
+    res.json({ message: "Booking accepted", booking });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -97,15 +99,18 @@ exports.updateBookingStatus = async (req, res) => {
     }
 
     const booking = result.rows[0];
+    const io = req.app.get("io");
 
-    if (status === "completed"){
+    if (status === "completed") {
       await processPaymentForBooking(booking);
+      await notify(io, booking.customer_id, "Ride Completed", "Your ride has been completed. Thanks for riding with us!", "booking_completed");
+    } else if (status === "cancelled") {
+      await notify(io, booking.customer_id, "Ride Cancelled", "Your booking was cancelled.", "booking_cancelled");
     }
 
-    const io = req.app.get("io");
     io.notifyUser(booking.customer_id, "booking_status_changed", booking);
 
-    res.json({ message: `Booking updated to ${status}`, booking: result.rows[0] });
+    res.json({ message: `Booking updated to ${status}`, booking });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
