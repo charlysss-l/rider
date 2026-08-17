@@ -29,9 +29,10 @@ exports.createBooking = async (req, res) => {
 
     const booking = result.rows[0];
 
-    // Notify all online riders instantly
     const io = req.app.get("io");
-    io.to("riders").emit("new_booking", booking);
+    if (io) {
+      io.to("riders").emit("new_booking", booking);
+    }
 
     res.status(201).json({ message: "Booking created", booking });
   } catch (err) {
@@ -70,7 +71,9 @@ exports.acceptBooking = async (req, res) => {
     const booking = result.rows[0];
 
     const io = req.app.get("io");
-    io.notifyUser(booking.customer_id, "booking_status_changed", booking);
+    if (io) {
+      io.notifyUser(booking.customer_id, "booking_status_changed", booking);
+    }
     await notify(io, booking.customer_id, "Ride Accepted", "A rider has accepted your booking!", "booking_accepted");
 
     res.json({ message: "Booking accepted", booking });
@@ -108,7 +111,9 @@ exports.updateBookingStatus = async (req, res) => {
       await notify(io, booking.customer_id, "Ride Cancelled", "Your booking was cancelled.", "booking_cancelled");
     }
 
-    io.notifyUser(booking.customer_id, "booking_status_changed", booking);
+    if (io) {
+      io.notifyUser(booking.customer_id, "booking_status_changed", booking);
+    }
 
     res.json({ message: `Booking updated to ${status}`, booking });
   } catch (err) {
