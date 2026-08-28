@@ -133,6 +133,24 @@ export default function StyleGuide() {
           />
         </div>
       </section>
+  
+      <section>
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">Status Badge</h2>
+        <div className="bg-white p-6 rounded-xl border border-gray-200 flex flex-wrap gap-2">      
+          <StatusBadge status="active" />
+          <StatusBadge status="inactive" />
+          <StatusBadge status="pending" />
+          <StatusBadge status="approved" />
+          <StatusBadge status="rejected" />
+          <StatusBadge status="online" />
+          <StatusBadge status="offline" />
+          <StatusBadge status="completed" />
+          <StatusBadge status="cancelled" />
+          <StatusBadge status="accepted" />
+          <StatusBadge status="in_progress" />
+          <StatusBadge status="something_unknown" />
+        </div>
+      </section>
     </div>
   );
 }
