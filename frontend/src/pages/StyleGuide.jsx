@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Label, InputField, TextArea, Button, Table, Sidebar, Pagination } from "../components";
+import { Label, InputField, TextArea, Button, Table, Sidebar, Pagination, StatusBadge } from "../components";
 
 export default function StyleGuide() {
   const [inputValue, setInputValue] = useState("");
