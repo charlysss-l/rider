@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "vitest run"
+    "start": "node --dns-result-order=ipv4first src/server.js",
+    "test": "node --dns-result-order=ipv4first ./node_modules/.bin/vitest run"
   },
   "keywords": [],
   "author": "",
