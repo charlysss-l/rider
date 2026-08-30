@@ -1,14 +1,25 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+
 import StyleGuide from "./pages/StyleGuide";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import DashboardLayout from "./layouts/DashboardLayout"
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/styleguide" element={<StyleGuide/>} />
-        <Route path="/" element={<StyleGuide/>} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Login />} />
+          <Route path="/styleguide" element={<StyleGuide/>} />
+          
+          <Route element={<DashboardLayout />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 export default App;
