@@ -1,5 +1,6 @@
 require("dotenv").config();
 const express = require("express");
+const cors = require("cors");
 const pool = require("./config/db");
 const authRoutes = require("./routes/auth.routes");
 const riderRoutes = require("./routes/rider.routes");
@@ -11,6 +12,12 @@ const notificationRoutes = require("./routes/notification.routes");
 const messageRoutes = require("./routes/message.routes");
 
 const app = express();
+
+app.use(
+    cors({
+        origin: "http://localhost:5173",
+    })
+);
 
 app.use(express.json());
 
