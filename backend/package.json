@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "dev": "nodemon --exec \"node --dns-result-order=ipv4first\" src/server.js",
     "start": "node --dns-result-order=ipv4first src/server.js",
     "test": "node --dns-result-order=ipv4first ./node_modules/.bin/vitest run",
     "seed": "node --dns-result-order=ipv4first src/db/seeds/users.seed.js"
@@ -20,7 +21,7 @@
     "express-rate-limit": "^8.5.2",
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.3",
-    "pg": "^8.22.0",
+    "pg": "^8.23.0",
     "socket.io": "^4.8.3"
   },
   "devDependencies": {
