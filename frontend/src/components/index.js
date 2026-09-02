@@ -7,3 +7,4 @@ export { default as Sidebar } from "./Sidebar";
 export { default as Pagination } from "./Pagination";
 export { default as StatusBadge } from "./StatusBadge";
 export { default as DescriptionList } from "./DescriptionList";
+export { default as ProtectedRoute } from "./ProtectedRoute";
