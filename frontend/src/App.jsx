@@ -5,6 +5,7 @@ import StyleGuide from "./pages/StyleGuide";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import DashboardLayout from "./layouts/DashboardLayout"
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
@@ -14,7 +15,12 @@ function App() {
           <Route path="/" element={<Login />} />
           <Route path="/styleguide" element={<StyleGuide/>} />
           
-          <Route element={<DashboardLayout />}>
+          <Route element={
+            <ProtectedRoute>
+              <DashboardLayout />
+            </ProtectedRoute>
+            }
+          >
             <Route path="/dashboard" element={<Dashboard />} />
           </Route>
         </Routes>
