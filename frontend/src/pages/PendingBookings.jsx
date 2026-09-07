@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { getPendingBookings } from "../services/booking.service";
+import { getPendingBookings, acceptBooking } from "../services/booking.service";
 import { Table, StatusBadge, Button } from "../components";
 
 export default function PendingBookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [acceptingId, setAcceptingId] = useState(null);
 
   const fetchBookings = async () => {
     setLoading(true);
@@ -24,6 +25,20 @@ export default function PendingBookings() {
     fetchBookings();
   }, []);
 
+  const handleAccept = async (bookingId) => {
+    setAcceptingId(bookingId);
+    setError("");
+    try {
+      await acceptBooking(bookingId);
+      // Remove the accepted booking from the list immediately
+      setBookings((prev) => prev.filter((b) => b.id !== bookingId));
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to accept booking");
+    } finally {
+      setAcceptingId(null);
+    }
+  };
+
   const columns = [
     { key: "pickup_address", label: "Pickup" },
     { key: "destination_address", label: "Destination" },
@@ -32,6 +47,19 @@ export default function PendingBookings() {
       key: "status",
       label: "Status",
       render: (row) => <StatusBadge status={row.status} />,
+    },
+    {
+      key: "actions",
+      label: "",
+      render: (row) => (
+        <Button
+          variant="primary"
+          onClick={() => handleAccept(row.id)}
+          disabled={acceptingId === row.id}
+        >
+          {acceptingId === row.id ? "Accepting..." : "Accept"}
+        </Button>
+      ),
     },
   ];
 
