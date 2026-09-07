@@ -7,6 +7,8 @@ import Dashboard from "./pages/Dashboard";
 import DashboardLayout from "./layouts/DashboardLayout"
 import ProtectedRoute from "./components/ProtectedRoute";
 import Register from "./pages/Register";
+import BookRide from "./pages/BookRide";
+import PendingBookings from "./pages/PendingBookings";
 
 function App() {
   return (
@@ -16,6 +18,8 @@ function App() {
           <Route path="/" element={<Login />} />
           <Route path="/styleguide" element={<StyleGuide/>} />
           <Route path="/register" element={<Register />} />
+          <Route path="/book" element={<BookRide />} />
+          <Route path="/bookings" element={<PendingBookings />} />
 
           <Route element={
             <ProtectedRoute>

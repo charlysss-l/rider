@@ -5,8 +5,8 @@ export const navigation = {
       path: "/dashboard",
     },
     {
-      label: "Bookings",
-      path: "/bookings",
+      label: "Book a Ride",
+      path: "/book",
     },
     {
       label: "Profile",
