@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Label, InputField, TextArea, Button, Table, Sidebar, Pagination, StatusBadge, DescriptionList } from "../components";
+import { Label, InputField, TextArea, Button, Table, Sidebar, Pagination, StatusBadge, DescriptionList, StatCard } from "../components";
 
 export default function StyleGuide() {
   const [inputValue, setInputValue] = useState("");
@@ -151,6 +151,7 @@ export default function StyleGuide() {
           <StatusBadge status="something_unknown" />
         </div>
       </section>
+
       <section>
         <h2 className="text-lg font-semibold text-gray-800 mb-4">DescriptionList</h2>
         <DescriptionList
@@ -162,6 +163,16 @@ export default function StyleGuide() {
           ]}
         />
       </section>
+      
+      <section>
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">StatCard</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard label="Total Customers" value={123} />
+          <StatCard label="Active Riders" value={12} subtext="Online now" />
+          <StatCard label="Today's Revenue" value="₱1,250.00" />
+        </div>
+      </section>
+
     </div>
   );
 }
