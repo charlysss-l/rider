@@ -22,7 +22,13 @@ export default function Register() {
     try {
       const { data } = await register({ fullName, email, phone, password, role });
       loginUser(data.user, data.token);
-      navigate("/dashboard");
+
+      const roleRedirects = {
+        customer: "/book",
+        rider: "/bookings",
+        admin: "/admin-dashboard",
+      };
+      navigate(roleRedirects[data.user.role] || "/");
     } catch (err) {
       setError(err.response?.data?.message || "Registration failed");
     } finally {
