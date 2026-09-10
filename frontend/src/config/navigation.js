@@ -1,12 +1,8 @@
 export const navigation = {
   customer: [
     {
-      label: "Dashboard",
-      path: "/dashboard",
-    },
-    {
-      label: "Bookings",
-      path: "/bookings",
+      label: "Book a Ride",
+      path: "/book",
     },
     {
       label: "Profile",
@@ -15,10 +11,6 @@ export const navigation = {
   ],
 
   rider: [
-    {
-      label: "Dashboard",
-      path: "/dashboard",
-    },
     {
       label: "Bookings",
       path: "/bookings",
@@ -32,7 +24,7 @@ export const navigation = {
   admin: [
     {
       label: "Dashboard",
-      path: "/dashboard",
+      path: "/admin-dashboard",
     },
     {
       label: "Users",

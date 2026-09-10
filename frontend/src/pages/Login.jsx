@@ -21,18 +21,15 @@ export default function Login() {
     try {
       const { data } = await login({ email, password });
 
-      console.log("LOGIN RESPONSE:", data);
-
       loginUser(data.user, data.token);
-      navigate("/dashboard");
-    } catch (err) {
-      console.log("LOGIN ERROR:", err);
-      console.log("STATUS:", err.response?.status);
-      console.log(
-        "DATA:",
-        JSON.stringify(err.response?.data, null, 2)
-      );
 
+      const roleRedirects = {
+        customer: "/book",
+        rider: "/bookings",
+        admin: "/admin-dashboard",
+      };
+      navigate(roleRedirects[data.user.role] || "/");
+    } catch (err) {
       setError(
         err.response?.data?.message ||
         err.response?.data?.error ||
@@ -46,13 +43,8 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
       <div className="w-full max-w-sm bg-white rounded-xl border border-gray-200 p-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-1">
-          Welcome back
-        </h1>
-
-        <p className="text-sm text-gray-500 mb-6">
-          Log in to your account
-        </p>
+        <h1 className="text-2xl font-bold text-gray-900 mb-1">Welcome back</h1>
+        <p className="text-sm text-gray-500 mb-6">Log in to your account</p>
 
         <form onSubmit={handleSubmit}>
           <InputField
@@ -63,7 +55,6 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-
           <InputField
             id="password"
             label="Password"
@@ -73,18 +64,9 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          {error && (
-            <p className="text-sm text-red-500 mb-4 -mt-2">
-              {error}
-            </p>
-          )}
+          {error && <p className="text-sm text-red-500 mb-4 -mt-2">{error}</p>}
 
-          <Button
-            type="submit"
-            variant="primary"
-            fullWidth
-            disabled={loading}
-          >
+          <Button type="submit" variant="primary" fullWidth disabled={loading}>
             {loading ? "Logging in..." : "Log In"}
           </Button>
 
