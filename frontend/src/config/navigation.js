@@ -16,8 +16,8 @@ export const navigation = {
       path: "/bookings",
     },
     {
-      label: "Profile",
-      path: "/profile",
+      label: "Documents",
+      path: "/documents",
     },
   ],
 
@@ -27,8 +27,8 @@ export const navigation = {
       path: "/admin-dashboard",
     },
     {
-      label: "Users",
-      path: "/users",
+      label: "Rider Approvals",
+      path: "/rider-approvals",
     },
     {
       label: "Bookings",

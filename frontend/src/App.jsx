@@ -7,6 +7,8 @@ import Register from "./pages/Register";
 import BookRide from "./pages/BookRide";
 import PendingBookings from "./pages/PendingBookings";
 import AdminDashboard from "./pages/AdminDashboard";
+import RiderDocuments from "./pages/RiderDocuments";
+import RiderApprovals from "./pages/RiderApprovals";
 import DashboardLayout from "./layouts/DashboardLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -21,14 +23,34 @@ function App() {
 
           <Route
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["customer"]}>
                 <DashboardLayout />
               </ProtectedRoute>
             }
           >
             <Route path="/book" element={<BookRide />} />
+          </Route>
+
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={["rider"]}>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
             <Route path="/bookings" element={<PendingBookings />} />
+            <Route path="/documents" element={<RiderDocuments />} />
+          </Route>
+
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
             <Route path="/admin-dashboard" element={<AdminDashboard />} />
+            <Route path="/rider-approvals" element={<RiderApprovals />} />
           </Route>
         </Routes>
       </BrowserRouter>
