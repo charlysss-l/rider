@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Label, InputField, TextArea, Button, Table, Sidebar, Pagination, StatusBadge, DescriptionList, StatCard } from "../components";
+import { Label, InputField, TextArea, Button, Table, Sidebar, Pagination, StatusBadge, DescriptionList, StatCard, ActiveRideCard } from "../components";
 
 export default function StyleGuide() {
   const [inputValue, setInputValue] = useState("");
@@ -173,6 +173,17 @@ export default function StyleGuide() {
         </div>
       </section>
 
+      <section>
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">ActiveRideCard</h2>
+        <ActiveRideCard
+          booking={{
+            pickup_address: "123 Main St",
+            destination_address: "456 Side St",
+            estimated_fare: "150.00",
+            status: "completed",
+          }}
+        />
+      </section>
     </div>
   );
 }
