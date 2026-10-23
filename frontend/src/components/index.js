@@ -8,5 +8,5 @@ export { default as Pagination } from "./Pagination";
 export { default as StatusBadge } from "./StatusBadge";
 export { default as DescriptionList } from "./DescriptionList";
 export { default as ProtectedRoute } from "./ProtectedRoute";
-export { default as StatCard } = from "./StatCard";
-export { default as ActiveRideCard } = from "./ActiveRideCard";
+export { default as StatCard } from "./StatCard";
+export { default as ActiveRideCard } from "./ActiveRideCard";
