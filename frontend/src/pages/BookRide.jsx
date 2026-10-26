@@ -1,26 +1,140 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createBooking } from "../services/booking.service";
-import { InputField, Button, StatusBadge } from "../components";
+import { InputField, Button, ActiveRideCard } from "../components";
+
+/* ---------- Fare settings (change these to fit your pricing) ---------- */
+const BASE_FARE = 35;
+const PER_KM = 8;
+const MIN_FARE = 50;
+
+const peso = (n) =>
+  `₱${Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+
+const calcFare = (km) => Math.max(MIN_FARE, Math.round(BASE_FARE + km * PER_KM));
+
+/* ---------- Free lookups: OpenStreetMap (address -> coordinates) + OSRM (distance) ---------- */
+async function geocode(query) {
+  const res = await fetch(
+    `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ph&q=${encodeURIComponent(query)}`
+  );
+  const data = await res.json();
+  return data[0] ? { lat: Number(data[0].lat), lng: Number(data[0].lon) } : null;
+}
+
+async function drivingKm(a, b) {
+  const res = await fetch(
+    `https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`
+  );
+  const data = await res.json();
+  return data.routes?.[0] ? data.routes[0].distance / 1000 : null;
+}
+
+/* ---------- Map card (placeholder, same look as the mockup) ---------- */
+function MapPlaceholder({ km }) {
+  return (
+    <div
+      className="relative h-56 rounded-2xl border border-line overflow-hidden mb-4 bg-page"
+      style={{
+        backgroundImage:
+          "linear-gradient(var(--bd) 1px, transparent 1px), linear-gradient(90deg, var(--bd) 1px, transparent 1px)",
+        backgroundSize: "36px 36px",
+      }}
+    >
+      <svg viewBox="0 0 400 230" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
+        <path
+          d="M70 170 C130 170 140 90 220 100 S320 60 335 55"
+          fill="none"
+          stroke="#00a84f"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="absolute left-[15%] top-[70%] w-4 h-4 rounded-full bg-ok border-[3px] border-card shadow" />
+      <span className="absolute left-[82%] top-[20%] w-4 h-4 rounded-full bg-bad border-[3px] border-card shadow" />
+      {km != null && (
+        <span className="absolute left-3 top-3 px-3 py-1 rounded-full bg-card border border-line text-xs font-semibold text-ink shadow">
+          {km.toFixed(1)} km
+        </span>
+      )}
+    </div>
+  );
+}
 
 export default function BookRide() {
   const [pickupAddress, setPickupAddress] = useState("");
   const [destinationAddress, setDestinationAddress] = useState("");
-  const [estimatedFare, setEstimatedFare] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("cash");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [booking, setBooking] = useState(null);
 
+  const [quote, setQuote] = useState(null); // { km, fare, from, to }
+  const [quoting, setQuoting] = useState(false);
+  const [quoteError, setQuoteError] = useState("");
+
+  /* Auto-calculate the fare when both addresses are filled in */
+  useEffect(() => {
+    setQuote(null);
+    setQuoteError("");
+
+    if (pickupAddress.trim().length < 5 || destinationAddress.trim().length < 5) {
+      setQuoting(false);
+      return;
+    }
+
+    let cancelled = false;
+    setQuoting(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const from = await geocode(pickupAddress);
+        const to = await geocode(destinationAddress);
+        if (cancelled) return;
+
+        if (!from || !to) {
+          setQuoteError("We couldn't find one of the addresses. Try adding the city, e.g. “Imus, Cavite”.");
+          return;
+        }
+
+        const km = await drivingKm(from, to);
+        if (cancelled) return;
+
+        if (km == null) {
+          setQuoteError("We couldn't find a route between those places.");
+          return;
+        }
+
+        setQuote({ km, fare: calcFare(km), from, to });
+      } catch {
+        if (!cancelled) setQuoteError("Couldn't calculate the fare. Check your connection.");
+      } finally {
+        if (!cancelled) setQuoting(false);
+      }
+    }, 900);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [pickupAddress, destinationAddress]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!quote) return;
+
     setError("");
     setLoading(true);
 
     try {
       const { data } = await createBooking({
         pickupAddress,
+        pickupLat: quote.from.lat,
+        pickupLng: quote.from.lng,
         destinationAddress,
-        estimatedFare: estimatedFare ? Number(estimatedFare) : undefined,
-        paymentMethod: "cash",
+        destinationLat: quote.to.lat,
+        destinationLng: quote.to.lng,
+        estimatedFare: quote.fare,
+        paymentMethod,
       });
       setBooking(data.booking);
     } catch (err) {
@@ -34,71 +148,103 @@ export default function BookRide() {
     setBooking(null);
     setPickupAddress("");
     setDestinationAddress("");
-    setEstimatedFare("");
+    setPaymentMethod("cash");
   };
 
+  /* ---------- After booking: waiting for a rider ---------- */
   if (booking) {
     return (
-      <div className="max-w-md">
-        <h1 className="text-2xl font-bold text-gray-900 mb-1">Booking requested</h1>
-        <p className="text-sm text-gray-500 mb-6">
-          We're looking for a nearby rider.
-        </p>
+      <div className="max-w-md mx-auto">
+        <MapPlaceholder km={quote?.km} />
 
-        <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-3">
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-500">Status</span>
-            <StatusBadge status={booking.status} />
+        <div className="bg-card border border-line rounded-2xl p-6 text-center mb-4">
+          <div className="mx-auto mb-3 w-10 h-10 rounded-full bg-brand-50 flex items-center justify-center">
+            <span className="w-3 h-3 rounded-full bg-brand-500 animate-ping" />
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-500">Pickup</span>
-            <span className="text-sm font-medium text-gray-900">{booking.pickup_address}</span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-500">Destination</span>
-            <span className="text-sm font-medium text-gray-900">{booking.destination_address}</span>
-          </div>
+          <h1 className="text-lg font-bold text-ink">Finding your rider…</h1>
+          <p className="text-sm text-muted">We're sending your request to nearby riders.</p>
         </div>
 
-        <Button variant="outline" fullWidth className="mt-6" onClick={handleNewBooking}>
-          Book another ride
-        </Button>
+        <ActiveRideCard booking={booking} />
+
+        <div className="mt-4">
+          <Button variant="outline" fullWidth onClick={handleNewBooking}>
+            Book another ride
+          </Button>
+        </div>
       </div>
     );
   }
 
+  /* ---------- Booking form ---------- */
   return (
-    <div className="max-w-md">
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Book a Ride</h1>
-      <p className="text-sm text-gray-500 mb-6">Where would you like to go?</p>
+    <div className="max-w-md mx-auto">
+      <div className="mb-4">
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">Book a ride</h1>
+        <p className="text-sm text-muted">Where would you like to go?</p>
+      </div>
 
-      <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-xl p-6">
+      <MapPlaceholder km={quote?.km} />
+
+      <form onSubmit={handleSubmit} className="bg-card border border-line rounded-2xl p-5">
         <InputField
           id="pickupAddress"
-          label="Pickup Address"
+          label="Pickup"
+          placeholder="e.g. SM City Bacoor, Cavite"
           required
           value={pickupAddress}
           onChange={(e) => setPickupAddress(e.target.value)}
         />
         <InputField
           id="destinationAddress"
-          label="Destination Address"
+          label="Destination"
+          placeholder="e.g. Robinsons Place Imus, Cavite"
           required
           value={destinationAddress}
           onChange={(e) => setDestinationAddress(e.target.value)}
         />
-        <InputField
-          id="estimatedFare"
-          label="Estimated Fare (optional)"
-          type="number"
-          value={estimatedFare}
-          onChange={(e) => setEstimatedFare(e.target.value)}
-        />
 
-        {error && <p className="text-sm text-red-500 mb-4 -mt-2">{error}</p>}
+        {/* Fare summary (automatic) */}
+        <div className="flex items-center justify-between rounded-xl bg-page px-4 py-3 mb-4">
+          <div>
+            <p className="text-xs text-muted">
+              Estimated fare{quote ? ` · ${quote.km.toFixed(1)} km` : ""}
+            </p>
+            {quoting && <p className="text-sm text-muted">Calculating…</p>}
+          </div>
+          <span className="text-2xl font-extrabold tracking-tight text-ink">
+            {quote ? peso(quote.fare) : "—"}
+          </span>
+        </div>
 
-        <Button type="submit" variant="primary" fullWidth disabled={loading}>
-          {loading ? "Requesting..." : "Request Ride"}
+        {quoteError && <p className="text-sm text-bad mb-4">{quoteError}</p>}
+
+        {/* Payment method */}
+        <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-1.5">Payment</p>
+        <div className="grid grid-cols-2 gap-2 mb-4">
+          {[
+            { value: "cash", label: "💵 Cash" },
+            { value: "online", label: "📱 Online" },
+          ].map((m) => (
+            <button
+              type="button"
+              key={m.value}
+              onClick={() => setPaymentMethod(m.value)}
+              className={`py-3 rounded-xl border-2 text-sm font-semibold transition-colors ${
+                paymentMethod === m.value
+                  ? "border-brand-500 bg-brand-50 text-brand-700"
+                  : "border-line text-muted hover:text-ink"
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        {error && <p className="text-sm text-bad mb-4">{error}</p>}
+
+        <Button type="submit" fullWidth disabled={loading || !quote}>
+          {loading ? "Requesting..." : "Book ride"}
         </Button>
       </form>
     </div>
