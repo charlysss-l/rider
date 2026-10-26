@@ -1,11 +1,11 @@
 export default function Label({ htmlFor, children, required = false }) {
-    return (
-        <label
-            htmlFor={htmlFor}
-            className="block text-sm font-medium text-gray-700 mb-1.5 tracking-wide"
-        >
-            {children}
-            {required && <span className="text-red-500 ml-0.5">*</span>}
-        </label>
-    );
+  return (
+    <label
+      htmlFor={htmlFor}
+      className="block text-xs font-semibold text-muted uppercase tracking-wide mb-1.5"
+    >
+      {children}
+      {required && <span className="text-bad ml-0.5">*</span>}
+    </label>
+  );
 }

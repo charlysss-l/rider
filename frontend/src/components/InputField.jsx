@@ -25,16 +25,17 @@ export default function InputField({
         onChange={onChange}
         placeholder={placeholder}
         required={required}
-        className={`w-full px-3.5 py-2.5 rounded-lg border text-sm text-gray-900 placeholder:text-gray-400
+        className={`w-full px-3.5 py-3 rounded-xl border text-sm text-ink placeholder:text-muted
           transition-colors duration-150
           focus:outline-none focus:ring-2 focus:ring-offset-0
-          ${error
-            ? "border-red-300 focus:ring-red-400 bg-red-50"
-            : "border-gray-300 focus:ring-blue-400 focus:border-blue-400"
+          ${
+            error
+              ? "border-bad bg-bad-soft focus:ring-bad/40"
+              : "border-line bg-page focus:ring-brand-500/40 focus:border-brand-500"
           }`}
         {...rest}
       />
-      {error && <p className="mt-1.5 text-xs text-red-500">{error}</p>}
+      {error && <p className="mt-1.5 text-xs text-bad">{error}</p>}
     </div>
   );
 }

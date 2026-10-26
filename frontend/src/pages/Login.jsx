@@ -20,7 +20,6 @@ export default function Login() {
 
     try {
       const { data } = await login({ email, password });
-
       loginUser(data.user, data.token);
 
       const roleRedirects = {
@@ -31,9 +30,7 @@ export default function Login() {
       navigate(roleRedirects[data.user.role] || "/");
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        "Login failed"
+        err.response?.data?.message || err.response?.data?.error || "Login failed"
       );
     } finally {
       setLoading(false);
@@ -41,10 +38,14 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="w-full max-w-sm bg-white rounded-xl border border-gray-200 p-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-1">Welcome back</h1>
-        <p className="text-sm text-gray-500 mb-6">Log in to your account</p>
+    <div className="min-h-screen bg-page flex flex-col">
+      <div className="bg-brand-500 text-white px-6 pt-14 pb-20 rounded-b-[32px]">
+        <h1 className="text-3xl font-extrabold tracking-tight">RideApp</h1>
+        <p className="mt-1 text-brand-100">Fast, affordable rides around the city.</p>
+      </div>
+
+      <div className="-mt-12 mx-4 sm:mx-auto w-full sm:max-w-sm bg-card border border-line rounded-2xl shadow-lg p-6">
+        <h2 className="text-lg font-bold text-ink mb-4">Welcome back</h2>
 
         <form onSubmit={handleSubmit}>
           <InputField
@@ -64,15 +65,15 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          {error && <p className="text-sm text-red-500 mb-4 -mt-2">{error}</p>}
+          {error && <p className="text-sm text-bad mb-4 -mt-2">{error}</p>}
 
-          <Button type="submit" variant="primary" fullWidth disabled={loading}>
+          <Button type="submit" fullWidth disabled={loading}>
             {loading ? "Logging in..." : "Log In"}
           </Button>
 
-          <p className="text-sm text-gray-500 text-center mt-6">
+          <p className="text-sm text-muted text-center mt-6">
             Don't have an account?{" "}
-            <Link to="/register" className="text-blue-600 font-medium hover:underline">
+            <Link to="/register" className="text-brand-700 font-semibold hover:underline">
               Sign up
             </Link>
           </p>

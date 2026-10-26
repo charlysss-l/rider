@@ -40,19 +40,18 @@ export default function Pagination({ currentPage, totalPages, onPageChange }) {
 
   const pageItems = getPageItems();
 
+  const navBtn =
+    "px-3 py-1.5 rounded-lg text-sm font-medium text-muted hover:bg-page hover:text-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors";
+
   return (
     <div className="flex items-center justify-center gap-1 mt-4">
-      <button
-        onClick={handlePrev}
-        disabled={currentPage === 1}
-        className="px-3 py-1.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-      >
+      <button onClick={handlePrev} disabled={currentPage === 1} className={navBtn}>
         Prev
       </button>
 
       {pageItems.map((item, index) =>
         item === "..." ? (
-          <span key={`ellipsis-${index}`} className="px-2 text-sm text-gray-400 select-none">
+          <span key={`ellipsis-${index}`} className="px-2 text-sm text-muted select-none">
             ...
           </span>
         ) : (
@@ -61,8 +60,8 @@ export default function Pagination({ currentPage, totalPages, onPageChange }) {
             onClick={() => onPageChange(item)}
             className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${
               item === currentPage
-                ? "bg-blue-600 text-white"
-                : "text-gray-600 hover:bg-gray-100"
+                ? "bg-brand-500 text-white"
+                : "text-muted hover:bg-page hover:text-ink"
             }`}
           >
             {item}
@@ -70,11 +69,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange }) {
         )
       )}
 
-      <button
-        onClick={handleNext}
-        disabled={currentPage === totalPages}
-        className="px-3 py-1.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-      >
+      <button onClick={handleNext} disabled={currentPage === totalPages} className={navBtn}>
         Next
       </button>
     </div>
