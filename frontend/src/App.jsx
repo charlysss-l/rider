@@ -9,6 +9,7 @@ import PendingBookings from "./pages/PendingBookings";
 import AdminDashboard from "./pages/AdminDashboard";
 import RiderDocuments from "./pages/RiderDocuments";
 import RiderApprovals from "./pages/RiderApprovals";
+import History from "./pages/History";
 import DashboardLayout from "./layouts/DashboardLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -29,6 +30,7 @@ function App() {
             }
           >
             <Route path="/book" element={<BookRide />} />
+            <Route path="/history" element={<History />} />
           </Route>
 
           <Route
