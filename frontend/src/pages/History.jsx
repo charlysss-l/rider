@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { getMyBookings } from "../services/booking.service";
 import { Table, StatusBadge } from "../components";
 
@@ -43,7 +44,22 @@ export default function History(){
         
             {loading && <p className="text-sm text-muted py-10 text-center">Loading your trips…</p>}
             {error && <p className="text-sm text-bad py-10 text-center">{error}</p>}
-            {!loading && !error && <Table columns={columns} data={bookings} />}
+            {!loading && !error && bookings.length === 0 && (
+            <div className="bg-card border border-line rounded-2xl p-8 text-center">
+                <p className="font-bold text-ink">No trips yet</p>
+                <p className="text-sm text-muted mb-4">Your rides will show up here.</p>
+                <Link
+                to="/book"
+                className="inline-block px-5 py-3 rounded-xl bg-brand-500 text-white text-sm font-semibold hover:bg-brand-600"
+                >
+                Book a ride
+                </Link>
+            </div>
+            )}
+
+            {!loading && !error && bookings.length > 0 && (
+            <Table columns={columns} data={bookings} />
+            )}
         </div>
     )
 }
