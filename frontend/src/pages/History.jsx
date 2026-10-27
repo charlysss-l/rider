@@ -1,5 +1,17 @@
 import { useState, useEffect } from "react";
 import { getMyBookings } from "../services/booking.service";
+import { Table, StatusBadge } from "../components";
+
+const peso = (n) =>
+  `₱${Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+
+const formatDate = (d) =>
+  new Date(d).toLocaleString("en-PH", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 export default function History(){
     const [bookings, setBookings] = useState([]);
@@ -15,6 +27,15 @@ export default function History(){
             .finally(() => setLoading(false));
         }, []);
 
+    const columns = [
+        { key: "created_at", label: "Date", render: (b) => formatDate(b.created_at) },
+        { key: "pickup_address", label: "Pickup" },
+        { key: "destination_address", label: "Destination" },
+        { key: "estimated_fare", label: "Fare", render: (b) => peso(b.estimated_fare) },
+        { key: "payment_method", label: "Payment", render: (b) => <span className="capitalize">{b.payment_method}</span> },
+        { key: "status", label: "Status", render: (b) => <StatusBadge status={b.status} /> },
+    ];
+
     return (
         <div className="max-w-2xl mx-auto">
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Trip history</h1>
@@ -22,7 +43,7 @@ export default function History(){
         
             {loading && <p className="text-sm text-muted py-10 text-center">Loading your trips…</p>}
             {error && <p className="text-sm text-bad py-10 text-center">{error}</p>}
-            {!loading && !error && <p className="text-sm text-muted">You have {bookings.length} trips.</p>}
+            {!loading && !error && <Table columns={columns} data={bookings} />}
         </div>
     )
 }
