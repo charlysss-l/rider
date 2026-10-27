@@ -8,6 +8,10 @@ export const navigation = {
       label: "Profile",
       path: "/profile",
     },
+    {
+      label: "History",
+      path: "/history",
+    },
   ],
 
   rider: [
