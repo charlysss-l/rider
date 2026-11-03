@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { getMyBookings } from "../services/booking.service";
-import { Table, StatusBadge } from "../components";
+import { Table, StatusBadge, Pagination } from "../components";
 
 const peso = (n) =>
   `₱${Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
@@ -14,10 +14,16 @@ const formatDate = (d) =>
     minute: "2-digit",
   });
 
+const PER_PAGE = 5;
+
 export default function History(){
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [page, setPage] = useState(1);
+
+    const totalPages = Math.ceil(bookings.length / PER_PAGE);
+    const visible = bookings.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
     useEffect(() => {
         getMyBookings()
@@ -58,7 +64,10 @@ export default function History(){
             )}
 
             {!loading && !error && bookings.length > 0 && (
-            <Table columns={columns} data={bookings} />
+            <>
+                <Table columns={columns} data={visible} />
+                <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+            </>
             )}
         </div>
     )
