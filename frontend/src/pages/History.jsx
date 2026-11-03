@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { getMyBookings } from "../services/booking.service";
-import { Table, StatusBadge, Pagination } from "../components";
+import { Table, StatusBadge, Pagination, Button, RateModal } from "../components";
 
 const peso = (n) =>
   `₱${Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
@@ -33,6 +33,8 @@ export default function History(){
     const [error, setError] = useState("");
     const [page, setPage] = useState(1);
     const [filter, setFilter] = useState("all");
+    const [rating, setRating] = useState(null);
+    const [ratedIds, setRatedIds] = useState([]);
 
     const active = FILTERS.find((f) => f.key === filter);
     const filtered = bookings.filter(active.test);
@@ -42,6 +44,11 @@ export default function History(){
     const changeFilter = (key) => {
         setFilter(key);
         setPage(1);
+    };
+
+    const handleRated = (id) => {
+        setRatedIds((prev) => [...prev, id]);
+        setRating(null);
     };
 
     useEffect(() => {
@@ -60,10 +67,20 @@ export default function History(){
         { key: "estimated_fare", label: "Fare", render: (b) => peso(b.estimated_fare) },
         { key: "payment_method", label: "Payment", render: (b) => <span className="capitalize">{b.payment_method}</span> },
         { key: "status", label: "Status", render: (b) => <StatusBadge status={b.status} /> },
+        { 
+            key: "action", 
+            label: "Actions",
+            render: (b) => {
+                if (b.status !== "completed") return null;
+                return ratedIds.includes(b.id)
+                    ? <span className="text-sm font-semibold text-ok">★ Rated</span>
+                    : <Button variant="outline" onClick={() => setRating(b)}>Rate</Button>
+            },
+        },
     ];
 
     return (
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-4xl mx-auto">
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Trip history</h1>
             <p className="text-sm text-muted">All your rides in one place.</p>
         
@@ -87,7 +104,7 @@ export default function History(){
             {!loading && !error && filtered.length === 0 && (
             <div className="bg-card border border-line rounded-2xl p-8 text-center">
                 <p className="font-bold text-ink">No trips yet</p>
-                <p className="font-bold text-ink">
+                <p className="text-sm text-muted mb-4">
                     {filter === "all" ? "Your rides will show up here." : "No trips match this filter."}
                 </p>
                 <Link
@@ -104,6 +121,14 @@ export default function History(){
                 <Table columns={columns} data={visible} />
                 <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
             </>
+            )}
+
+            {rating && (
+                <RateModal
+                    booking={rating}
+                    onClose={() => setRating(null)}
+                    onRated={handleRated}
+                />
             )}
         </div>
     )
