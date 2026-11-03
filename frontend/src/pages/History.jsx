@@ -16,14 +16,33 @@ const formatDate = (d) =>
 
 const PER_PAGE = 5;
 
+const FILTERS = [
+    { key: "all", label: "All", test: () => true },
+    { key: "completed", label: "Completed", test: (b) => b.status === "completed" },
+    { key: "cancelled", label: "Cancelled", test: (b) => b.status === "cancelled" },
+    {
+        key: "ongoing",
+        label: "Ongoing",
+        test: (b) => ["pending", "accepted", "in_progress"].includes(b.status),
+    },
+];
+
 export default function History(){
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [page, setPage] = useState(1);
+    const [filter, setFilter] = useState("all");
 
-    const totalPages = Math.ceil(bookings.length / PER_PAGE);
-    const visible = bookings.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+    const active = FILTERS.find((f) => f.key === filter);
+    const filtered = bookings.filter(active.test);
+    const totalPages = Math.ceil(filtered.length / PER_PAGE);
+    const visible = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+    const changeFilter = (key) => {
+        setFilter(key);
+        setPage(1);
+    };
 
     useEffect(() => {
         getMyBookings()
@@ -48,12 +67,29 @@ export default function History(){
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Trip history</h1>
             <p className="text-sm text-muted">All your rides in one place.</p>
         
+            <div className="flex gap-2 my-4 overflow-x-auto">
+                {FILTERS.map((f) => (
+                    <button
+                        key={f.key}
+                        onClick={() => changeFilter(f.key)}
+                        className={`px-4 py-2 rounded-xl border text-sm font-semibold whitespace-nowrap transition-colors ${
+                            filter === f.key
+                                ? "border-brand-500 bg-brand-50 text-brand-700"
+                                : "border-line bg-card text-muted hover:text-ink"
+                        }`}
+                    >
+                        {f.label}
+                    </button>
+                ))}
+            </div>
             {loading && <p className="text-sm text-muted py-10 text-center">Loading your trips…</p>}
             {error && <p className="text-sm text-bad py-10 text-center">{error}</p>}
-            {!loading && !error && bookings.length === 0 && (
+            {!loading && !error && filtered.length === 0 && (
             <div className="bg-card border border-line rounded-2xl p-8 text-center">
                 <p className="font-bold text-ink">No trips yet</p>
-                <p className="text-sm text-muted mb-4">Your rides will show up here.</p>
+                <p className="font-bold text-ink">
+                    {filter === "all" ? "Your rides will show up here." : "No trips match this filter."}
+                </p>
                 <Link
                 to="/book"
                 className="inline-block px-5 py-3 rounded-xl bg-brand-500 text-white text-sm font-semibold hover:bg-brand-600"
@@ -63,7 +99,7 @@ export default function History(){
             </div>
             )}
 
-            {!loading && !error && bookings.length > 0 && (
+            {!loading && !error && filtered.length > 0 && (
             <>
                 <Table columns={columns} data={visible} />
                 <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
