@@ -20,6 +20,10 @@ export const navigation = {
       path: "/bookings",
     },
     {
+      label: "Profile",
+      path: "/profile",
+    },
+    {
       label: "Documents",
       path: "/documents",
     },
