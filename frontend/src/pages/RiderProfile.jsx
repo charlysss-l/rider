@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getMyProfile } from "../services/rider.service";
-import { StatusBadge } from "../components";
+import { StatusBadge, DocumentsForm, DescriptionList } from "../components";
 
 const STATUS_MESSAGES = {
   pending: "Your documents are being reviewed by an admin.",
@@ -45,6 +45,19 @@ export default function RiderProfile() {
           </p>
         </div>
       )}
+
+      {profile &&
+        (profile.approval_status === "approved" ? (
+          <DescriptionList
+            items={[
+              { label: "License no.", value: profile.license_number },
+              { label: "Vehicle", value: profile.vehicle_model },
+              { label: "Plate", value: profile.vehicle_plate },
+            ]}
+          />
+        ) : (
+          <DocumentsForm profile={profile} />
+        ))}
     </div>
   );
 }
