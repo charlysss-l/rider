@@ -1,0 +1,50 @@
+import { useEffect, useState } from "react";
+import { getMyProfile } from "../services/rider.service";
+import { StatusBadge } from "../components";
+
+const STATUS_MESSAGES = {
+  pending: "Your documents are being reviewed by an admin.",
+  approved: "You're approved. You can go online and accept rides.",
+  rejected: "Your application was rejected. Check your details and submit again.",
+};
+
+export default function RiderProfile() {
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    getMyProfile()
+      .then(({ data }) => setProfile(data.profile))
+      .catch((err) =>
+        setError(err.response?.data?.message || "Failed to load your profile")
+      )
+      .finally(() => setLoading(false));
+  }, []);
+
+  const submitted = Boolean(profile?.license_number);
+
+  return (
+    <div className="max-w-xl mx-auto">
+      <h1 className="text-2xl font-extrabold tracking-tight text-ink">Rider profile</h1>
+      <p className="text-sm text-muted mb-4">Manage your verification and availability.</p>
+
+      {loading && <p className="text-sm text-muted py-10 text-center">Loading…</p>}
+      {error && <p className="text-sm text-bad py-10 text-center">{error}</p>}
+
+      {profile && (
+        <div className="bg-card border border-line rounded-2xl p-4 mb-4">
+          <div className="flex items-center justify-between mb-1">
+            <p className="font-bold text-ink">Verification</p>
+            {submitted && <StatusBadge status={profile.approval_status} />}
+          </div>
+          <p className="text-sm text-muted">
+            {submitted
+              ? STATUS_MESSAGES[profile.approval_status]
+              : "Submit your documents to start accepting rides."}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
