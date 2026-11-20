@@ -56,7 +56,7 @@ export default function RiderProfile() {
             ]}
           />
         ) : (
-          <DocumentsForm profile={profile} />
+          <DocumentsForm profile={profile} onSubmitted={setProfile}/>
         ))}
     </div>
   );

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { submitDocuments } from "../services/rider.service";
 import InputField from "./InputField";
 import Button from "./Button";
 
@@ -11,11 +12,27 @@ export default function DocumentsForm({ profile }) {
     governmentIdUrl: profile.government_id_url || "",
     vehicleDocUrl: profile.vehicle_doc_url || "",
   });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const { data } = await submitDocuments(form);
+      onSubmitted(data.profile);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to submit documents");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <form className="bg-card border border-line rounded-2xl p-5">
+    <form onSubmit ={handleSubmit} className="bg-card border border-line rounded-2xl p-5">
       <h2 className="font-bold text-ink mb-4">Your documents</h2>
 
       <InputField id="licenseNumber" label="License number" required
@@ -31,7 +48,9 @@ export default function DocumentsForm({ profile }) {
       <InputField id="vehicleDocUrl" label="Vehicle registration (OR/CR) link" type="url" required
         value={form.vehicleDocUrl} onChange={set("vehicleDocUrl")} />
 
-      <Button type="submit" fullWidth>Submit for approval</Button>
+      <Button type="submit" fullWidth disabled={loading}>
+        {loading ? "Submitting..." : "Submit for approval"}
+      </Button>
     </form>
   );
 }
