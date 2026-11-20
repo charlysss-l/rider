@@ -49,12 +49,26 @@ exports.toggleOnlineStatus = async (req, res) => {
     const userId = req.user.id;
     const { isOnline } = req.body;
 
+    if (typeof isOnline !== "boolean") {
+      return res.status(400).json({ message: "isOnline must be true or false" });
+    }
+
+    if (isOnline) {
+      const check = await pool.query(
+        "SELECT approval_status FROM rider_profiles WHERE user_id = $1",
+        [userId]
+      );
+      if (check.rows[0]?.approval_status !== "approved") {
+        return res.status(403).json({ message: "Your account is not approved yet" });
+      }
+    }
+
     const result = await pool.query(
       `UPDATE rider_profiles SET is_online = $1 WHERE user_id = $2 RETURNING *`,
       [isOnline, userId]
     );
 
-    if (result.rows.length === 0){
+    if (result.rows.length === 0) {
       return res.status(404).json({ message: "Rider profile not found" });
     }
 
