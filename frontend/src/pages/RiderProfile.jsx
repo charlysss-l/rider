@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { getMyProfile } from "../services/rider.service";
-import { StatusBadge, DocumentsForm, DescriptionList } from "../components";
+import { getMyProfile, toggleOnlineStatus } from "../services/rider.service";
+import { StatusBadge, DocumentsForm, DescriptionList, Toggle } from "../components";
 
 const STATUS_MESSAGES = {
   pending: "Your documents are being reviewed by an admin.",
@@ -12,6 +12,8 @@ export default function RiderProfile() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [toggling, setToggling] = useState(false);
+  const [toggleError, setToggleError] = useState("");
 
   useEffect(() => {
     getMyProfile()
@@ -24,6 +26,21 @@ export default function RiderProfile() {
 
   const submitted = Boolean(profile?.license_number);
 
+  const handleToggle = async (next) => {
+    setToggling(true);
+    setToggleError("");
+    try {
+      const { data } = await toggleOnlineStatus(next);
+      setProfile(data.profile);
+    } catch (err) {
+      setToggleError(err.response?.data?.message || "Couldn't update your status");
+    } finally {
+      setToggling(false);
+    }
+  };
+
+  const approved = profile?.approval_status === "approved";
+
   return (
     <div className="max-w-xl mx-auto">
       <h1 className="text-2xl font-extrabold tracking-tight text-ink">Rider profile</h1>
@@ -31,6 +48,27 @@ export default function RiderProfile() {
 
       {loading && <p className="text-sm text-muted py-10 text-center">Loading…</p>}
       {error && <p className="text-sm text-bad py-10 text-center">{error}</p>}
+
+      {profile && (
+        <div className="bg-card border border-line rounded-2xl p-4 mb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted">
+                  {approved
+                    ? "Go online to receive ride requests."
+                    : "Available after your account is approved"}
+                </p>
+              </div>
+              <Toggle
+                checked={profile.is_online}
+                onChange={handleToggle}
+                disabled={!approved || toggling}
+                label="Online status"
+              />
+            </div>
+            {toggleError && <p className="text-sm text-bad mt-2">{toggleError}</p>}
+        </div>
+      )}
 
       {profile && (
         <div className="bg-card border border-line rounded-2xl p-4 mb-4">
