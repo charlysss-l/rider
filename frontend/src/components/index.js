@@ -11,3 +11,5 @@ export { default as ProtectedRoute } from "./ProtectedRoute";
 export { default as StatCard } from "./StatCard";
 export { default as ActiveRideCard } from "./ActiveRideCard";
 export { default as RateModal } from "./RateModal";
+export { default as DocumentsForm } from "./DocumentsForm";
+export { default as Toggle } from "./Toggle";
