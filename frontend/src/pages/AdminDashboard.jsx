@@ -1,6 +1,18 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getDashboardStats, getDashboardRevenue, getDashboardRides } from "../services/dashboard.service";
 import { StatCard, Button } from "../components";
+
+const peso = (n) => 
+  `₱${Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+
+function SectionTitle({ children }) {
+  return (
+    <h2 className="text-sm font-semibold text-muted uppercase tracking-wide mb-3">
+      {children}
+    </h2>
+  );
+}
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
@@ -64,6 +76,18 @@ export default function AdminDashboard() {
         <StatCard label="Active Riders" value={stats.activeRiders} subtext="Online now" />
         <StatCard label="Pending Approvals" value={stats.pendingApprovals} />
         <StatCard label="Active Trips" value={stats.activeTrips} subtext="In progress" />
+        <Link to="/admin-riders" className="block">
+          <StatCard
+            label="Pending Approvals"
+            value={stats.pendingApprovals}
+            subtext="Tap to review"
+          />
+        </Link>
+        <StatCard
+          label="Active Trips"
+          value={stats.activeTrips}
+          subtext="Accepted or in progress"
+        />
       </div>
 
       <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">

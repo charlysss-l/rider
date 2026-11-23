@@ -5,7 +5,9 @@ exports.getStats = async (req, res) => {
     const totalCustomers = await pool.query("SELECT COUNT(*) FROM users WHERE role = 'customer'");
     const totalRiders = await pool.query("SELECT COUNT(*) FROM users WHERE role = 'rider'");
     const activeRiders = await pool.query("SELECT COUNT(*) FROM rider_profiles WHERE is_online = true");
-    const pendingApprovals = await pool.query("SELECT COUNT(*) FROM rider_profiles WHERE approval_status = 'pending'");
+    const pendingApprovals = await pool.query(
+      "SELECT COUNT(*) FROM rider_profiles WHERE approval_status = 'pending' AND license_number IS NOT NULL"
+    );
     const activeTrips = await pool.query(
       "SELECT COUNT(*) FROM bookings WHERE status IN ('accepted', 'in_progress')"
     );

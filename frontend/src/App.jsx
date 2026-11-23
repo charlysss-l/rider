@@ -7,6 +7,7 @@ import Register from "./pages/Register";
 import BookRide from "./pages/BookRide";
 import RiderProfile from "./pages/RiderProfile";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminRiders from "./pages/AdminRiders";
 import RiderDocuments from "./pages/RiderDocuments";
 import RiderApprovals from "./pages/RiderApprovals";
 import History from "./pages/History";
@@ -54,6 +55,7 @@ function App() {
             }
           >
             <Route path="/admin-dashboard" element={<AdminDashboard />} />
+            <Route path="/admin-riders" element={<AdminRiders />} />
             <Route path="/rider-approvals" element={<RiderApprovals />} />
           </Route>
         </Routes>

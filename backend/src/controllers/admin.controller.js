@@ -7,8 +7,8 @@ exports.getPendingRiders = async (req, res) => {
        FROM rider_profiles rp
        JOIN users u ON u.id = rp.user_id
        WHERE rp.approval_status = 'pending'
-        AND rp.license_number IS NOT NULL
-      ORDER BY rp.id ASC`
+         AND rp.license_number IS NOT NULL
+       ORDER BY rp.id ASC`
     );
     res.json({ riders: result.rows });
   } catch (err) {
