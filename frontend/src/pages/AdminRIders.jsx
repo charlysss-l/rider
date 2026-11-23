@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { getPendingRiders } from "../services/admin.service";
-import { Table, StatusBadge } from "../components";
+import { getPendingRiders, updateRiderApproval } from "../services/admin.service"; // NEW: updateRiderApproval
+import { Table, StatusBadge, Button } from "../components";
 
-// Only allow real web links. User-typed text must never go straight into an href.
 const isHttpUrl = (u) => /^https?:\/\//i.test(u || "");
 
 function DocLink({ href, children }) {
@@ -25,6 +24,8 @@ export default function AdminRiders() {
   const [riders, setRiders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actingId, setActingId] = useState(null);
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     getPendingRiders()
@@ -34,6 +35,21 @@ export default function AdminRiders() {
       )
       .finally(() => setLoading(false));
   }, []);
+
+  const handleDecision = async (rider, status) => {
+    if (status === "rejected" && !window.confirm(`Reject ${rider.full_name}?`)) return;
+
+    setActingId(rider.id);
+    setActionError("");
+    try {
+      await updateRiderApproval(rider.id, status);
+      setRiders((prev) => prev.filter((r) => r.id !== rider.id));
+    } catch (err) {
+      setActionError(err.response?.data?.message || "Couldn't update this rider");
+    } finally {
+      setActingId(null);
+    }
+  };
 
   const columns = [
     {
@@ -75,6 +91,28 @@ export default function AdminRiders() {
       label: "Status",
       render: (r) => <StatusBadge status={r.approval_status} />,
     },
+    {
+      key: "actions",
+      label: "Actions",
+      render: (r) => (
+        <div className="flex gap-2">
+          <Button
+            variant="success"
+            disabled={actingId === r.id}
+            onClick={() => handleDecision(r, "approved")}
+          >
+            Approve
+          </Button>
+          <Button
+            variant="danger"
+            disabled={actingId === r.id}
+            onClick={() => handleDecision(r, "rejected")}
+          >
+            Reject
+          </Button>
+        </div>
+      ),
+    },
   ];
 
   return (
@@ -90,6 +128,7 @@ export default function AdminRiders() {
 
       {loading && <p className="text-sm text-muted py-10 text-center">Loading…</p>}
       {error && <p className="text-sm text-bad py-10 text-center">{error}</p>}
+      {actionError && <p className="text-sm text-bad mb-3">{actionError}</p>}
 
       {!loading && !error && (
         <Table columns={columns} data={riders} emptyMessage="No riders waiting for approval." />
