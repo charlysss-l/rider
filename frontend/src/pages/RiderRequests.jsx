@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMyProfile, toggleOnlineStatus } from "../services/rider.service";
-import { getPendingBookings } from "../services/booking.service";
-import { Button, RequestCard } from "../components";
+import { getPendingBookings, acceptBooking } from "../services/booking.service";
+import { Button, RequestCard, ActiveRideCard } from "../components";
 
 export default function RiderRequests() {
   const [profile, setProfile] = useState(null);
@@ -10,6 +10,9 @@ export default function RiderRequests() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [going, setGoing] = useState(false);
+  const [actingId, setActingId] = useState(null);
+  const [active, setActive] = useState(null);
+  const [notice, setNotice] = useState("");
 
   const approved = profile?.approval_status === "approved";
   const online = Boolean(profile?.is_online);
@@ -51,6 +54,24 @@ export default function RiderRequests() {
     }
   };
 
+  const handleAccept = async (booking) => {
+    setActingId(booking.id);
+    setNotice("");
+    try {
+      const { data } = await acceptBooking(booking.id);
+      setActive(data.booking);
+      setRequests((prev) => prev.filter((r) => r.id !== booking.id));
+    } catch (err) {
+      if (err.response?.status === 409) loadRequests();
+      setNotice(err.response?.data?.message || "Couldn't accept this ride");
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleDecline = (booking) =>
+    setRequests((prev) => prev.filter((r) => r.id !== booking.id));
+
   return (
     <div className="max-w-xl mx-auto">
       <h1 className="text-2xl font-extrabold tracking-tight text-ink">Ride requests</h1>
@@ -82,6 +103,15 @@ export default function RiderRequests() {
         </div>
       )}
 
+      {notice && <p className="text-sm text-bad mb-4">{notice}</p>}
+
+      {canWork && active && (
+        <div>
+          <p className="font-bold text-ink mb-3">Your active ride</p>
+          <ActiveRideCard booking={active} />
+        </div>
+      )}
+
       {canWork && (
         <>
           <div className="flex items-center justify-between mb-3">
@@ -101,6 +131,18 @@ export default function RiderRequests() {
               ))}
             </div>
           )}
+
+          <div className="space-y-3">
+            {requests.map((b) => (
+              <RequestCard
+                key={b.id}
+                booking={b}
+                busy={actingId === b.id}
+                onAccept={handleAccept}
+                onDecline={handleDecline}
+              />
+            ))}
+          </div>
         </>
       )}
     </div>
