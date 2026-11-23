@@ -16,7 +16,7 @@ export const navigation = {
 
   rider: [
     {
-      label: "Bookings",
+      label: "Requests",
       path: "/bookings",
     },
     {

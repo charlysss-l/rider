@@ -5,7 +5,6 @@ import StyleGuide from "./pages/StyleGuide";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import BookRide from "./pages/BookRide";
-import PendingBookings from "./pages/PendingBookings";
 import RiderProfile from "./pages/RiderProfile";
 import AdminDashboard from "./pages/AdminDashboard";
 import RiderDocuments from "./pages/RiderDocuments";
@@ -13,6 +12,7 @@ import RiderApprovals from "./pages/RiderApprovals";
 import History from "./pages/History";
 import DashboardLayout from "./layouts/DashboardLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import RiderRequests from "./pages/RiderRequests";
 
 function App() {
   return (
@@ -41,7 +41,7 @@ function App() {
               </ProtectedRoute>
             }
           >
-            <Route path="/bookings" element={<PendingBookings />} />
+            <Route path="/bookings" element={<RiderRequests />} />
             <Route path="/profile" element={<RiderProfile />} />
             <Route path="/documents" element={<RiderDocuments />} />
           </Route>
