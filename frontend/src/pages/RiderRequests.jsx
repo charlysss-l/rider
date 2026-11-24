@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMyProfile, toggleOnlineStatus } from "../services/rider.service";
-import { getPendingBookings, acceptBooking } from "../services/booking.service";
+import { getPendingBookings, getMyBookings, acceptBooking, updateBookingStatus } from "../services/booking.service";
 import { Button, RequestCard, ActiveRideCard } from "../components";
+import { peso } from "../utils/format";
 
 export default function RiderRequests() {
   const [profile, setProfile] = useState(null);
@@ -13,6 +14,8 @@ export default function RiderRequests() {
   const [actingId, setActingId] = useState(null);
   const [active, setActive] = useState(null);
   const [notice, setNotice] = useState("");
+  const [success, setSuccess] = useState("");
+  const [rideBusy, setRideBusy] = useState(false);
 
   const approved = profile?.approval_status === "approved";
   const online = Boolean(profile?.is_online);
@@ -28,6 +31,18 @@ export default function RiderRequests() {
     }
   }, []);
 
+  const loadActive = useCallback(async () => {
+    try {
+      const { data } = await getMyBookings();
+      const current = data.bookings.find((b) => 
+        ["accepted", "in_progress"].includes(b.status)
+      );
+      setActive(current || null);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load your current ride");
+    }
+  }, []);
+
   useEffect(() => {
     getMyProfile()
       .then(({ data }) => setProfile(data.profile))
@@ -40,6 +55,10 @@ export default function RiderRequests() {
   useEffect(() => {
     if (canWork) loadRequests();
   }, [canWork, loadRequests]);
+
+  useEffect(() => {
+    loadActive();
+  }, [loadActive]);
 
   const goOnline = async () => {
     setGoing(true);
@@ -70,7 +89,34 @@ export default function RiderRequests() {
   };
 
   const handleDecline = (booking) =>
-    setRequests((prev) => prev.filter((r) => r.id !== booking.id));
+    setRequests((prev) => prev.filter((r) => r.id !== booking.id)
+  );
+
+  const changeRideStatus = async (status) => {
+    if (status === "cancelled" && !window.confirm("Cancel this ride?")) return;
+
+    setRideBusy(true);
+    setNotice("");
+    setSuccess("");
+    try {
+      const { data } = await updateBookingStatus(active.id, status);
+      if (status === "in_progress") {
+        setActive(data.booking);
+      } else {
+        setActive(null);
+        setSuccess(
+          status === "completed"
+            ? "Ride completed. Your earnings were added to your wallet."
+            : "Ride cancelled."
+        );
+        if (canWork) loadRequests();
+      }
+    } catch (err) {
+      setNotice(err.response?.data?.message || "Couldn't update the ride");
+    } finally {
+      setRideBusy(false);
+    }
+  };
 
   return (
     <div className="max-w-xl mx-auto">
@@ -79,7 +125,10 @@ export default function RiderRequests() {
 
       {loading && <p className="text-sm text-muted py-10 text-center">Loading…</p>}
       {error && <p className="text-sm text-bad mb-4">{error}</p>}
+      {notice && <p className="text-sm text-bad mb-4">{notice}</p>}
+      {success && <p className="text-sm text-ok mb-4">{success}</p>}
 
+      {/* Not approved */}
       {profile && !approved && (
         <div className="bg-card border border-line rounded-2xl p-6 text-center">
           <p className="font-bold text-ink">Your account isn't approved yet</p>
@@ -93,7 +142,41 @@ export default function RiderRequests() {
         </div>
       )}
 
-      {profile && approved && !online && (
+      {/* Active ride, with controls */}
+      {approved && active && (
+        <div>
+          <p className="font-bold text-ink mb-3">Your active ride</p>
+          <ActiveRideCard booking={active} />
+
+          {active.status === "in_progress" && active.payment_method === "cash" && (
+            <p className="text-sm font-semibold text-ink mt-3">
+              Collect {peso(active.estimated_fare)} in cash
+            </p>
+          )}
+
+          <div className="grid grid-cols-2 gap-2 mt-3">
+            {active.status === "accepted" ? (
+              <>
+                <Button variant="danger" disabled={rideBusy} onClick={() => changeRideStatus("cancelled")}>
+                  Cancel ride
+                </Button>
+                <Button disabled={rideBusy} onClick={() => changeRideStatus("in_progress")}>
+                  Start ride
+                </Button>
+              </>
+            ) : (
+              <div className="col-span-2">
+                <Button fullWidth disabled={rideBusy} onClick={() => changeRideStatus("completed")}>
+                  Complete ride
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Approved but offline, and no ride in progress */}
+      {approved && !online && !active && (
         <div className="bg-card border border-line rounded-2xl p-6 text-center">
           <p className="font-bold text-ink">You're offline</p>
           <p className="text-sm text-muted mb-4">Go online to see ride requests.</p>
@@ -103,16 +186,8 @@ export default function RiderRequests() {
         </div>
       )}
 
-      {notice && <p className="text-sm text-bad mb-4">{notice}</p>}
-
-      {canWork && active && (
-        <div>
-          <p className="font-bold text-ink mb-3">Your active ride</p>
-          <ActiveRideCard booking={active} />
-        </div>
-      )}
-
-      {canWork && (
+      {/* Request list, only when working and not on a ride */}
+      {canWork && !active && (
         <>
           <div className="flex items-center justify-between mb-3">
             <p className="font-bold text-ink">Pending requests ({requests.length})</p>
@@ -127,22 +202,16 @@ export default function RiderRequests() {
           ) : (
             <div className="space-y-3">
               {requests.map((b) => (
-                <RequestCard key={b.id} booking={b} />
+                <RequestCard
+                  key={b.id}
+                  booking={b}
+                  busy={actingId === b.id}
+                  onAccept={handleAccept}
+                  onDecline={handleDecline}
+                />
               ))}
             </div>
           )}
-
-          <div className="space-y-3">
-            {requests.map((b) => (
-              <RequestCard
-                key={b.id}
-                booking={b}
-                busy={actingId === b.id}
-                onAccept={handleAccept}
-                onDecline={handleDecline}
-              />
-            ))}
-          </div>
         </>
       )}
     </div>
