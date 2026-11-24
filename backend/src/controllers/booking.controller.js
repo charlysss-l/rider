@@ -2,6 +2,14 @@ const pool = require("../config/db");
 const { processPaymentForBooking } = require("./payment.controller");
 const notify = require("../utils/notify");
 
+const getRiderState = async (userId) => {
+  const r = await pool.query(
+    "SELECT approval_status, is_online FROM rider_profiles WHERE user_id $1",
+    [userId]
+  );
+  return r.rows[0];
+};
+
 exports.createBooking = async (req, res) => {
   try {
     const customerId = req.user.id;
@@ -42,10 +50,15 @@ exports.createBooking = async (req, res) => {
 
 exports.getPendingBookings = async (req, res) => {
   try {
+    const rider = await getRiderState(req.user.id);
+    if (!rider || rider.approval_status !== "approved") {
+      return res.status(403).json({ message: "Your account is not approved yet" });
+    }
+
     const result = await pool.query(
       `SELECT * FROM bookings WHERE status = 'pending' ORDER BY created_at ASC`
     );
-    res.json({ bookings: result.rows });
+    res.json({ bookings: resule.rows });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -55,6 +68,23 @@ exports.acceptBooking = async (req, res) => {
   try {
     const riderId = req.user.id;
     const { bookingId } = req.params;
+
+    const rider = await getRiderState(riderId);
+    if (!rider || rider.approval_status !== "approved") {
+      return res.status(403).json({ message: "Your account is not approved yet" });
+    }
+    if (!rider.is_online) {
+      return res.status(403).json({ message: "Go online to accept rides" });
+    }
+
+    const busy = await pool.query(
+      `SELECT 1 FROM bookings
+       WHERE rider_id = $1 AND status IN ('accepted', 'in_progress') LIMIT 1`,
+       [riderId]
+    );
+    if (busy.rows.length > 0) {
+      return res.status(409).json({ message: "Finish your current ride first" });
+    }
 
     const result = await pool.query(
       `UPDATE bookings
@@ -86,19 +116,41 @@ exports.updateBookingStatus = async (req, res) => {
   try {
     const { bookingId } = req.params;
     const { status } = req.body;
-    const validStatuses = ["in_progress", "completed", "cancelled"];
+    const { id: userId, role } = req.user;
 
-    if (!validStatuses.includes(status)) {
+    if (!["in_progress", "completed", "cancelled"].includes(status)) {
       return res.status(400).json({ message: "Invalid status" });
     }
 
-    const result = await pool.query(
-      `UPDATE bookings SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING *`,
-      [status, bookingId]
-    );
-
-    if (result.rows.length === 0) {
+    const existing = await pool.query("SELECT * FROM bookings WHERE id = $1", [bookingId]);
+    if (existing.rows.length === 0) {
       return res.status(404).json({ message: "Booking not found" });
+    }
+    const current = existing.rows[0];
+
+    const isCustomer = role === "customer" && current.customer_id === userId;
+    const isRider = role === "rider" && current.rider_id === userId;
+    if (!isCustomer && !isRider) {
+      return res.status(403).json({ message: "You are not part of this booking" });
+    }
+
+    const allowed = {
+      customer: { pending: ["cancelled"], accepted: ["cancelled"] },
+      rider: { accepted: ["in_progress", "cancelled"], in_progress: ["completed"] },
+    };
+    if (!allowed[role]?.[current.status]?.includes(status)) {
+      return res.status(400).json({
+        message: `You can't change a ${current.status} booking to ${status}`,
+      });
+    }
+
+    const result = await pool.query(
+      `UPDATE bookings SET status = $1, updated_at = NOW()
+       WHERE id = $2 AND status = $3 RETURNING *`,
+      [status, bookingId, current.status]
+    );
+    if (result.rows.length === 0) {
+      return res.status(409).json({ message: "This booking was just updated. Please refresh." });
     }
 
     const booking = result.rows[0];
@@ -108,11 +160,15 @@ exports.updateBookingStatus = async (req, res) => {
       await processPaymentForBooking(booking);
       await notify(io, booking.customer_id, "Ride Completed", "Your ride has been completed. Thanks for riding with us!", "booking_completed");
     } else if (status === "cancelled") {
-      await notify(io, booking.customer_id, "Ride Cancelled", "Your booking was cancelled.", "booking_cancelled");
+      const otherUserId = isCustomer ? booking.rider_id : booking.customer_id;
+      if (otherUserId) {
+        await notify(io, otherUserId, "Ride Cancelled", "The booking was cancelled.", "booking_cancelled");
+      }
     }
 
     if (io) {
       io.notifyUser(booking.customer_id, "booking_status_changed", booking);
+      if (booking.rider_id) io.notifyUser(booking.rider_id, "booking_status_changed", booking);
     }
 
     res.json({ message: `Booking updated to ${status}`, booking });
