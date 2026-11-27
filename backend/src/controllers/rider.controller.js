@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { userRoom } = require("../utils/rooms");
 
 exports.submitDocuments = async (req, res) => {
   try {
@@ -72,8 +73,15 @@ exports.toggleOnlineStatus = async (req, res) => {
       return res.status(404).json({ message: "Rider profile not found" });
     }
 
+    const io = req.app.get("io");
+    if (io) {
+      if (isOnline) io.in(userRoom(userId)).socketsJoin("riders");
+      else io.in(userRoom(userId)).socketsLeave("riders");
+    }
+
     res.json({ message: `Rider is now ${isOnline ? "online" : "offline"}`, profile: result.rows[0] });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
+

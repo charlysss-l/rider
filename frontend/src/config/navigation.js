@@ -6,7 +6,7 @@ export const navigation = {
   ],
 
   rider: [
-    { label: "Bookings", path: "/bookings" },
+    { label: "Requests", path: "/bookings" },
     { label: "Profile", path: "/profile" },
     { label: "Documents", path: "/documents" },
   ],
