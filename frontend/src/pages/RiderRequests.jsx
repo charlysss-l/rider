@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMyProfile, toggleOnlineStatus } from "../services/rider.service";
-import { getPendingBookings, getMyBookings, acceptBooking, updateBookingStatus } from "../services/booking.service";
+import { getPendingBookings, getMyBookings, acceptBooking, updateBookingStatus, } from "../services/booking.service";
 import { Button, RequestCard, ActiveRideCard } from "../components";
+import { useSocket } from "../context/SocketContext";
+import useSocketEvent from "../hooks/useSocketEvent";
 import { peso } from "../utils/format";
 
 export default function RiderRequests() {
+  const { connected } = useSocket();
+
   const [profile, setProfile] = useState(null);
   const [requests, setRequests] = useState([]);
+  const [active, setActive] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [going, setGoing] = useState(false);
-  const [actingId, setActingId] = useState(null);
-  const [active, setActive] = useState(null);
   const [notice, setNotice] = useState("");
   const [success, setSuccess] = useState("");
+  const [going, setGoing] = useState(false);
+  const [actingId, setActingId] = useState(null);
   const [rideBusy, setRideBusy] = useState(false);
 
   const approved = profile?.approval_status === "approved";
@@ -34,7 +38,7 @@ export default function RiderRequests() {
   const loadActive = useCallback(async () => {
     try {
       const { data } = await getMyBookings();
-      const current = data.bookings.find((b) => 
+      const current = data.bookings.find((b) =>
         ["accepted", "in_progress"].includes(b.status)
       );
       setActive(current || null);
@@ -53,13 +57,48 @@ export default function RiderRequests() {
   }, []);
 
   useEffect(() => {
-    if (canWork) loadRequests();
-  }, [canWork, loadRequests]);
-
-  useEffect(() => {
     loadActive();
   }, [loadActive]);
 
+  useEffect(() => {
+    if (canWork) loadRequests();
+  }, [canWork, loadRequests]);
+
+  /* ----- live updates ----- */
+  const handleNewBooking = useCallback((booking) => {
+    setRequests((prev) =>
+      prev.some((r) => r.id === booking.id) ? prev : [...prev, booking]
+    );
+  }, []);
+
+  const handleUnavailable = useCallback(({ id }) => {
+    setRequests((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
+  const handleStatusChanged = useCallback(
+    (updated) => {
+      if (!active || active.id !== updated.id) return;
+      if (["accepted", "in_progress"].includes(updated.status)) {
+        setActive(updated);
+      } else {
+        setActive(null);
+        if (updated.status === "cancelled") setNotice("This ride was cancelled.");
+      }
+    },
+    [active]
+  );
+
+  const handleConnect = useCallback(() => {
+    if (canWork) loadRequests();
+    loadActive();
+  }, [canWork, loadRequests, loadActive]);
+
+  useSocketEvent("new_booking", handleNewBooking);
+  useSocketEvent("booking_unavailable", handleUnavailable);
+  useSocketEvent("booking_status_changed", handleStatusChanged);
+  useSocketEvent("connect", handleConnect);
+
+  /* ----- actions ----- */
   const goOnline = async () => {
     setGoing(true);
     setError("");
@@ -76,6 +115,7 @@ export default function RiderRequests() {
   const handleAccept = async (booking) => {
     setActingId(booking.id);
     setNotice("");
+    setSuccess("");
     try {
       const { data } = await acceptBooking(booking.id);
       setActive(data.booking);
@@ -89,8 +129,7 @@ export default function RiderRequests() {
   };
 
   const handleDecline = (booking) =>
-    setRequests((prev) => prev.filter((r) => r.id !== booking.id)
-  );
+    setRequests((prev) => prev.filter((r) => r.id !== booking.id));
 
   const changeRideStatus = async (status) => {
     if (status === "cancelled" && !window.confirm("Cancel this ride?")) return;
@@ -120,7 +159,13 @@ export default function RiderRequests() {
 
   return (
     <div className="max-w-xl mx-auto">
-      <h1 className="text-2xl font-extrabold tracking-tight text-ink">Ride requests</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">Ride requests</h1>
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+          <span className={`w-2 h-2 rounded-full ${connected ? "bg-ok" : "bg-line"}`} />
+          {connected ? "Live" : "Offline"}
+        </span>
+      </div>
       <p className="text-sm text-muted mb-4">Accept a ride to get started.</p>
 
       {loading && <p className="text-sm text-muted py-10 text-center">Loading…</p>}
@@ -128,7 +173,6 @@ export default function RiderRequests() {
       {notice && <p className="text-sm text-bad mb-4">{notice}</p>}
       {success && <p className="text-sm text-ok mb-4">{success}</p>}
 
-      {/* Not approved */}
       {profile && !approved && (
         <div className="bg-card border border-line rounded-2xl p-6 text-center">
           <p className="font-bold text-ink">Your account isn't approved yet</p>
@@ -142,7 +186,6 @@ export default function RiderRequests() {
         </div>
       )}
 
-      {/* Active ride, with controls */}
       {approved && active && (
         <div>
           <p className="font-bold text-ink mb-3">Your active ride</p>
@@ -175,7 +218,6 @@ export default function RiderRequests() {
         </div>
       )}
 
-      {/* Approved but offline, and no ride in progress */}
       {approved && !online && !active && (
         <div className="bg-card border border-line rounded-2xl p-6 text-center">
           <p className="font-bold text-ink">You're offline</p>
@@ -186,7 +228,6 @@ export default function RiderRequests() {
         </div>
       )}
 
-      {/* Request list, only when working and not on a ride */}
       {canWork && !active && (
         <>
           <div className="flex items-center justify-between mb-3">
