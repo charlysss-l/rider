@@ -18,48 +18,50 @@ import RiderRequests from "./pages/RiderRequests";
 function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/styleguide" element={<StyleGuide />} />
+      <SocketProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/styleguide" element={<StyleGuide />} />
 
-          <Route
-            element={
-              <ProtectedRoute allowedRoles={["customer"]}>
-                <DashboardLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/book" element={<BookRide />} />
-            <Route path="/history" element={<History />} />
-          </Route>
+            <Route
+              element={
+                <ProtectedRoute allowedRoles={["customer"]}>
+                  <DashboardLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/book" element={<BookRide />} />
+              <Route path="/history" element={<History />} />
+            </Route>
 
-          <Route
-            element={
-              <ProtectedRoute allowedRoles={["rider"]}>
-                <DashboardLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/bookings" element={<RiderRequests />} />
-            <Route path="/profile" element={<RiderProfile />} />
-            <Route path="/documents" element={<RiderDocuments />} />
-          </Route>
+            <Route
+              element={
+                <ProtectedRoute allowedRoles={["rider"]}>
+                  <DashboardLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/bookings" element={<RiderRequests />} />
+              <Route path="/profile" element={<RiderProfile />} />
+              <Route path="/documents" element={<RiderDocuments />} />
+            </Route>
 
-          <Route
-            element={
-              <ProtectedRoute allowedRoles={["admin"]}>
-                <DashboardLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/admin-dashboard" element={<AdminDashboard />} />
-            <Route path="/admin-riders" element={<AdminRiders />} />
-            <Route path="/rider-approvals" element={<RiderApprovals />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+            <Route
+              element={
+                <ProtectedRoute allowedRoles={["admin"]}>
+                  <DashboardLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/admin-dashboard" element={<AdminDashboard />} />
+              <Route path="/admin-riders" element={<AdminRiders />} />
+              <Route path="/rider-approvals" element={<RiderApprovals />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </SocketProvider>     
     </AuthProvider>
   );
 }
