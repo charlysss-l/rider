@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { createBooking } from "../services/booking.service";
+import { Link } from "react-router-dom";
+import { createBooking, getMyBookings, updateBookingStatus } from "../services/booking.service";
+import useSocketEvent from "../hooks/useSocketEvent";
 import { InputField, Button, ActiveRideCard } from "../components";
 
 /* ---------- Fare settings (change these to fit your pricing) ---------- */
@@ -11,6 +13,14 @@ const peso = (n) =>
   `₱${Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
 
 const calcFare = (km) => Math.max(MIN_FARE, Math.round(BASE_FARE + km * PER_KM));
+
+const STATUS_COPY = {
+  pending: { title: "Finding your rider...", text: "We're sending your request to nearby riders." },
+  accepted: { title: "Your rider is on the way", text: "A rider acceoted your booking." },
+  in_progress: { title: "Enjoy your ride", text: "You're on your way to your destination." },
+  completed: { title: "You've arrived", text: "Thanks for riding with us!" },
+  cancelled: { title: "Ride cancelled", text: "This booking was cancelled" },
+};
 
 /* ---------- Free lookups: OpenStreetMap (address -> coordinates) + OSRM (distance) ---------- */
 async function geocode(query) {
@@ -67,6 +77,8 @@ export default function BookRide() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [booking, setBooking] = useState(null);
+  const [restoring, setRestoring] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   const [quote, setQuote] = useState(null); // { km, fare, from, to }
   const [quoting, setQuoting] = useState(false);
@@ -118,6 +130,18 @@ export default function BookRide() {
     };
   }, [pickupAddress, destinationAddress]);
 
+  useEffect(() => {
+    getMyBookings()
+      .then(({ data }) => {
+        const ongoing = data.bookings.find((b) =>
+          ["pending", "accepted", "in_progress"].includes(b.status)
+        );
+        if (ongoing) setBooking(ongoing);
+      })
+      .catch(() => {})
+      .finally(() => setRestoring(false));
+  }, []);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!quote) return;
@@ -151,26 +175,73 @@ export default function BookRide() {
     setPaymentMethod("cash");
   };
 
+  const handleStatusChanged = useCallback((updated) => {
+    setBooking((prev) => (prev && prev.id === updated.id ? updated : prev));
+  }, []);
+
+  useSocketEvent("booking_status_changed", handleStatusChanged);
+
+  const handleCancel = async () => {
+    if (!window.confirm("Cancel this ride?")) return;
+    setCancelling(true);
+    setError("");
+    try {
+      const { data } = await updateBookingStatus(booking.id, "cancelled");
+      setBooking(data.booking);
+    } catch (err) {
+      setError(err.response?.data?.message || "Couldn't cancel the ride");
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   /* ---------- After booking: waiting for a rider ---------- */
+  if (restoring) {
+    return <p className="text-sm text-muted text-center py-10">Loading…</p>;
+  }
+
   if (booking) {
+    const copy = STATUS_COPY[booking.status];
+    const canCancel = ["pending", "accepted"].includes(booking.status);
+    const finished = ["completed", "cancelled"].includes(booking.status);
+
     return (
       <div className="max-w-md mx-auto">
         <MapPlaceholder km={quote?.km} />
 
         <div className="bg-card border border-line rounded-2xl p-6 text-center mb-4">
-          <div className="mx-auto mb-3 w-10 h-10 rounded-full bg-brand-50 flex items-center justify-center">
-            <span className="w-3 h-3 rounded-full bg-brand-500 animate-ping" />
-          </div>
-          <h1 className="text-lg font-bold text-ink">Finding your rider…</h1>
-          <p className="text-sm text-muted">We're sending your request to nearby riders.</p>
+          {booking.status === "pending" && (
+            <div className="mx-auto mb-3 w-10 h-10 rounded-full bg-brand-50 flex items-center justify-center">
+              <span className="w-3 h-3 rounded-full bg-brand-500 animate-ping" />
+            </div>
+          )}
+          <h1 className="text-lg font-bold text-ink">{copy.title}</h1>
+          <p className="text-sm text-muted">{copy.text}</p>
         </div>
 
         <ActiveRideCard booking={booking} />
 
-        <div className="mt-4">
-          <Button variant="outline" fullWidth onClick={handleNewBooking}>
-            Book another ride
-          </Button>
+        {error && <p className="text-sm text-bad mt-3">{error}</p>}
+
+        <div className="mt-4 space-y-2">
+          {canCancel && (
+            <Button variant="danger" fullWidth disabled={cancelling} onClick={handleCancel}>
+              {cancelling ? "Cancelling..." : "Cancel ride"}
+            </Button>
+          )}
+          {booking.status === "completed" && (
+            <Link
+              to="/history"
+              className="block text-center px-4 py-3 rounded-xl bg-brand-500 text-white text-sm font-semibold hover:bg-brand-600"
+            >
+              Rate your rider
+            </Link>
+          )}
+          {finished && (
+            <Button variant="outline" fullWidth onClick={handleNewBooking}>
+              Book another ride
+            </Button>
+          )}
         </div>
       </div>
     );

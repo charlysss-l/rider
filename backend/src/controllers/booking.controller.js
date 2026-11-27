@@ -32,6 +32,15 @@ exports.createBooking = async (req, res) => {
       });
     }
 
+    const open = await pool.query(
+      `SELECT 1 FROM bookings
+      WHERE customer_id = $1 AND status IN ('pending', 'accepted', 'in_progress') LIMIT 1`,
+      [customerId]
+    );
+    if (open.rows.length > 0) {
+      return res.status(409).json({ message: "You already have an active ride" });
+    }
+
     const validMethods = ["cash", "online"];
     const method = validMethods.includes(paymentMethod)
       ? paymentMethod
