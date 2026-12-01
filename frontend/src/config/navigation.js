@@ -14,6 +14,5 @@ export const navigation = {
   admin: [
     { label: "Dashboard", path: "/admin-dashboard" },
     { label: "Rider Approvals", path: "/rider-approvals" },
-    { label: "Bookings", path: "/bookings" },
   ],
 };
