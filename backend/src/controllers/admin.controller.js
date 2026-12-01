@@ -30,8 +30,6 @@ exports.getApprovedRiders = async (req, res) => {
        ORDER BY rp.id DESC`
     );
 
-    console.log("APPROVED RIDERS:", result.rows.length);
-
     res.status(200).json({
       riders: result.rows
     });
@@ -40,6 +38,32 @@ exports.getApprovedRiders = async (req, res) => {
     console.error("APPROVED RIDERS ERROR:", err);
     res.status(500).json({
       message: "Failed to fetch approved riders"
+    });
+  }
+};
+
+exports.getRejectedRiders = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+          rp.*,
+          u.full_name,
+          u.email,
+          u.phone
+       FROM rider_profiles rp
+       JOIN users u ON u.id = rp.user_id
+       WHERE rp.approval_status = 'rejected'
+       ORDER BY rp.id DESC`
+    );
+
+    res.status(200).json({
+      riders: result.rows
+    });
+
+  } catch (err) {
+    console.error("GET REJECTED RIDERS ERROR:", err);
+    res.status(500).json({
+      message: "Failed to fetch rejected riders"
     });
   }
 };

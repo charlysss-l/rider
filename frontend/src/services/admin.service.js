@@ -10,3 +10,5 @@ export const updateCommissionRate = (commissionRate) =>
 
 export const getApprovedRiders = () =>
   api.get("/admin/riders/approved");
+export const getRejectedRiders = () =>
+  api.get("/admin/riders/rejected");
