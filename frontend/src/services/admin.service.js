@@ -7,3 +7,6 @@ export const updateRiderApproval = (riderId, status) =>
 export const getSettings = () => api.get("/admin/settings");
 export const updateCommissionRate = (commissionRate) =>
   api.patch("/admin/settings/commission", { commissionRate });
+
+export const getApprovedRiders = () =>
+  api.get("/admin/riders/approved");
