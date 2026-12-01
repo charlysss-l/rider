@@ -7,10 +7,16 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("accessToken");
+  const isPublicAuthRoute =
+    config.url?.includes("/auth/register") ||
+    config.url?.includes("/auth/login");
 
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (!isPublicAuthRoute) {
+    const token = localStorage.getItem("accessToken");
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
 
   return config;
