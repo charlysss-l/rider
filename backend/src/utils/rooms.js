@@ -1,1 +1,1 @@
-exports.userRoom = (id) = `user:${id}`;
+exports.userRoom = (id) => `user:${id}`;

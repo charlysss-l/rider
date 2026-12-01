@@ -6,7 +6,7 @@ const PORT = process.env.PORT || 5000;
 
 const server = http.createServer(app);
 
-const allowedOrigins = ["http://localhost:5173", proces.env.CLIENT_URL].filter(Boolean);
+const allowedOrigins = ["http://localhost:5173", process.env.CLIENT_URL].filter(Boolean);
 
 const io = new Server(server, {
   cors: { origin: allowedOrigins },
