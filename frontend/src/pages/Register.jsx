@@ -18,6 +18,14 @@ export default function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    const phoneRegex = /^09\d{9}$/;
+
+    if (!phoneRegex.test(phone)) {
+      setError("Phone number must start with 09 and contain exactly 11 digits.");
+      return;
+    }
+
     setLoading(true);
     try {
       const { data } = await register({ fullName, email, phone, password, role });
@@ -61,10 +69,19 @@ export default function Register() {
           <InputField
             id="phone"
             label="Phone Number"
+            type="tel"
             required
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            placeholder="09XXXXXXXXX"
+            maxLength={11}
+            onChange={(e) => {
+              const value = e.target.value.replace(/\D/g, "").slice(0, 11);
+              setPhone(value);
+            }}
           />
+          <p className="text-xs text-gray-500 mb-3">
+            Enter an 11-digit Philippine mobile number starting with 09.
+          </p>
           <InputField
             id="password"
             label="Password"

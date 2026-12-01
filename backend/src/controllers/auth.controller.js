@@ -10,6 +10,14 @@ exports.register = async (req, res) => {
       return res.status(400).json({ message: "Missing required fields" });
     }
 
+    const phoneRegex = /^09\d{9}$/;
+
+    if (!phoneRegex.test(phone)) {
+      return res.status(400).json({
+        message: "Phone number must start with 09 and contain exactly 11 digits."
+      });
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
 
     const result = await pool.query(
