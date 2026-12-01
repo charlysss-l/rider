@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getDashboardStats, getDashboardRevenue, getDashboardRides } from "../services/dashboard.service";
 import { StatCard, Button, Table } from "../components";
+import { getPendingRiders } from "../services/admin.service";
 
 const peso = (n) => 
   `₱${Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
@@ -28,18 +29,27 @@ export default function AdminDashboard() {
     setError("");
 
     try {
-      const [statsRes, revenueRes, ridesRes] = await Promise.all([
+      const [
+        statsRes,
+        revenueRes,
+        ridesRes,
+        ridersRes
+      ] = await Promise.all([
         getDashboardStats(),
         getDashboardRevenue(),
         getDashboardRides(),
+        getPendingRiders()
       ]);
 
       setStats(statsRes.data);
       setRevenue(revenueRes.data);
       setRides(ridesRes.data);
 
-      setPendingRiders(statsRes.data.pendingRiders || []);
+      setPendingRiders(ridersRes.data.riders || []);
+
     } catch (err) {
+      console.error("DASHBOARD ERROR:", err.response?.data || err);
+
       setError(
         err.response?.data?.message || "Failed to load dashboard"
       );
@@ -71,7 +81,7 @@ export default function AdminDashboard() {
       label: "Rider",
       render: (row) => (
         <div>
-          <p className="font-semibold text-ink">{row.fullName}</p>
+          <p className="font-semibold text-ink">{row.full_name}</p>
           <p className="text-xs text-muted mt-1">
             {row.email} · {row.phone}
           </p>
@@ -81,11 +91,12 @@ export default function AdminDashboard() {
     {
       key: "vehicle",
       label: "Vehicle",
-      render: (row) => row.vehicle || "Not provided",
+      render: (row) => row.vehicle_model || "Not provided",
     },
     {
       key: "licenseNumber",
       label: "License",
+      render: (row) => row.license_number || "Not provided",
     },
     {
       key: "status",
@@ -99,9 +110,10 @@ export default function AdminDashboard() {
     {
       key: "action",
       label: "Action",
-      render: () => (
+      render: (row) => (
         <Link
-          to="/admin/riders"
+          to="/rider-approvals"
+          state={{ selectedRiderId: row.id }}
           className="text-brand-500 font-semibold hover:underline"
         >
           Review
@@ -111,68 +123,118 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
+    <div className="space-y-10">
+
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
-          <p className="text-sm text-gray-500">Platform overview</p>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Admin Dashboard
+          </h1>
+          <p className="text-sm text-gray-500">
+            Platform overview
+          </p>
         </div>
-        <Button variant="outline" onClick={fetchAll}>Refresh</Button>
+
+        <Button variant="outline" onClick={fetchAll}>
+          Refresh
+        </Button>
       </div>
 
-      <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">
-        Overview
-      </h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-        <StatCard label="Total Customers" value={stats.totalCustomers} />
-        <StatCard label="Total Riders" value={stats.totalRiders} />
-        <StatCard label="Active Riders" value={stats.activeRiders} subtext="Online now" />
-        <StatCard label="Pending Approvals" value={stats.pendingApprovals} />
-        <StatCard label="Active Trips" value={stats.activeTrips} subtext="In progress" />
-        <Link to="/admin-riders" className="block">
+      <section>
+        <SectionTitle>Overview</SectionTitle>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <StatCard
-            label="Pending Approvals"
-            value={stats.pendingApprovals}
-            subtext="Tap to review"
+            label="Total Customers"
+            value={stats.totalCustomers}
           />
-        </Link>
-        <StatCard
-          label="Active Trips"
-          value={stats.activeTrips}
-          subtext="Accepted or in progress"
-        />
-      </div>
 
-      <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">
-        Revenue
-      </h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <StatCard label="Today" value={`₱${revenue.today.toFixed(2)}`} />
-        <StatCard label="This Week" value={`₱${revenue.thisWeek.toFixed(2)}`} />
-        <StatCard label="This Month" value={`₱${revenue.thisMonth.toFixed(2)}`} />
-        <StatCard label="All Time" value={`₱${revenue.allTime.toFixed(2)}`} />
-      </div>
+          <StatCard
+            label="Total Riders"
+            value={stats.totalRiders}
+          />
 
-      <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">
-        Rides
-      </h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <StatCard label="Total Bookings" value={rides.totalBookings} />
-        <StatCard label="Completion Rate" value={`${rides.completionRate}%`} />
-        <StatCard label="Cancellation Rate" value={`${rides.cancellationRate}%`} />
-      </div>
+          <StatCard
+            label="Active Riders"
+            value={stats.activeRiders}
+            subtext="Online now"
+          />
+
+          <Link to="/rider-approvals" className="block">
+            <StatCard
+              label="Pending Approvals"
+              value={stats.pendingApprovals}
+              subtext="Tap to review"
+            />
+          </Link>
+
+          <StatCard
+            label="Active Trips"
+            value={stats.activeTrips}
+            subtext="Accepted or in progress"
+          />
+        </div>
+      </section>
+
+      <section>
+        <SectionTitle>Revenue</SectionTitle>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard
+            label="Today"
+            value={peso(revenue.today)}
+          />
+
+          <StatCard
+            label="This Week"
+            value={peso(revenue.thisWeek)}
+          />
+
+          <StatCard
+            label="This Month"
+            value={peso(revenue.thisMonth)}
+          />
+
+          <StatCard
+            label="All Time"
+            value={peso(revenue.allTime)}
+          />
+        </div>
+      </section>
+
+      <section>
+        <SectionTitle>Rides</SectionTitle>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <StatCard
+            label="Total Bookings"
+            value={rides.totalBookings}
+          />
+
+          <StatCard
+            label="Completion Rate"
+            value={`${rides.completionRate}%`}
+          />
+
+          <StatCard
+            label="Cancellation Rate"
+            value={`${rides.cancellationRate}%`}
+          />
+        </div>
+      </section>
 
       <section>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Pending Rider Approval</h2>
+            <SectionTitle>Pending Rider Approval</SectionTitle>
+
             <p className="text-xs text-muted -mt-2">
               Review submitted rider applications
             </p>
           </div>
 
           <Link
-            to="/admin-riders"
+            to="/rider-approvals"
             className="text-sm font-semibold text-brand-500 hover:underline"
           >
             View all →
@@ -185,6 +247,7 @@ export default function AdminDashboard() {
           emptyMessage="No pending rider applications."
         />
       </section>
+
     </div>
   );
 }
