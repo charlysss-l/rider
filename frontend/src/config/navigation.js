@@ -33,6 +33,7 @@ export const navigation = {
       items: [
         { label: "Pending Approval", path: "/rider-approvals" },
         { label: "Approved Riders", path: "/approved-riders" },
+        { label: "Rejected Riders", path: "/rejected-riders" },
       ],
     },
   ],

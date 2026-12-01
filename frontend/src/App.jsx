@@ -11,6 +11,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import RiderDocuments from "./pages/RiderDocuments";
 import RiderApprovals from "./pages/RiderApprovals";
 import ApprovedRiders from "./pages/ApprovedRiders";
+import RejectedRiders from "./pages/RejectedRiders";
 import History from "./pages/History";
 import DashboardLayout from "./layouts/DashboardLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -59,6 +60,7 @@ function App() {
               <Route path="/admin-dashboard" element={<AdminDashboard />} />
               <Route path="/rider-approvals" element={<RiderApprovals />} />
               <Route path="/approved-riders" element={<ApprovedRiders />} />
+              <Route path="/rejected-riders" element={<RejectedRiders />} />
             </Route>
           </Routes>
         </BrowserRouter>

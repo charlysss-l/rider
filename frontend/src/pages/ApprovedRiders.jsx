@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { getApprovedRiders } from "../services/admin.service";
 import { Table, Button, DescriptionList } from "../components";
