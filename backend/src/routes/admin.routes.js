@@ -1,11 +1,12 @@
 const express = require("express");
 const router = express.Router();
 const { requireAuth, requireRole } = require("../middlewares/auth.middleware");
-const{ getPendingRiders, updateRiderApproval } = require("../controllers/admin.controller");
+const{ getPendingRiders, getApprovedRiders, updateRiderApproval } = require("../controllers/admin.controller");
 const { getSettings, updateCommissionRate } = require("../controllers/settings.controller");
 const { getStats, getRideStats, getRevenue } = require("../controllers/dashboard.controller");
 
 router.get("/riders/pending", requireAuth, requireRole("admin"), getPendingRiders);
+router.get("/riders/approved", requireAuth, requireRole("admin"), getApprovedRiders);
 router.patch("/riders/:riderId/approval", requireAuth, requireRole("admin"), updateRiderApproval);
 router.get("/settings", requireAuth, requireRole("admin"), getSettings);
 router.patch("/settings/commission", requireAuth, requireRole("admin"), updateCommissionRate);
