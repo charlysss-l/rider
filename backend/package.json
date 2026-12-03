@@ -2,7 +2,8 @@
   "name": "backend",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "src/server.js",
+  "engines": { "node": ">=20" },
   "scripts": {
     "dev": "nodemon --exec \"node --dns-result-order=ipv4first\" src/server.js",
     "start": "node --dns-result-order=ipv4first src/server.js",

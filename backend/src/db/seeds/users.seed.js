@@ -1,4 +1,9 @@
 require("dotenv").config();
+
+if (process.env.NODE_ENV === "production") {
+  console.error("Refusing to seed: NODE_ENV is production.");
+  process.exit(1);
+}
 const bcrypt = require("bcryptjs");
 const pool = require("../../config/db");
 
