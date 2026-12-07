@@ -4,7 +4,6 @@ export const navigation = {
       title: "Main",
       items: [
         { label: "Book a Ride", path: "/book" },
-        { label: "Profile", path: "/profile" },
         { label: "History", path: "/history" },
       ],
     },
