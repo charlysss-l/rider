@@ -16,7 +16,7 @@ export default function Button({
     secondary:
       "bg-page text-ink hover:bg-line focus:ring-line",
     danger:
-      "bg-bad-soft text-bad hover:opacity-80 focus:ring-bad/40",
+      "bg-red-600 text-white hover:bg-red-700 focus:ring-red-500/40",
     success:
       "bg-ok-soft text-ok hover:opacity-80 focus:ring-ok/40",
     outline:
