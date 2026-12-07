@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { socket } from "../socket";
 import { Link } from "react-router-dom";
 import { getMyProfile, toggleOnlineStatus } from "../services/rider.service";
 import { getPendingBookings, getMyBookings, acceptBooking, updateBookingStatus, } from "../services/booking.service";
@@ -36,6 +37,8 @@ export default function RiderRequests() {
   const [going, setGoing] = useState(false);
   const [actingId, setActingId] = useState(null);
   const [rideBusy, setRideBusy] = useState(false);
+  const lastSent = useRef(0);
+  const activeId = active?.id;
 
   const approved = profile?.approval_status === "approved";
   const online = Boolean(profile?.is_online);
@@ -79,6 +82,42 @@ export default function RiderRequests() {
   useEffect(() => {
     if (canWork) loadRequests();
   }, [canWork, loadRequests]);
+
+  useEffect(() => {
+    if (!activeId || !navigator.geolocation) return;
+
+    lastSent.current = 0;
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (!socket.connected) return;
+
+        const now = Date.now();
+
+        if (now - lastSent.current < 3000) return;
+
+        lastSent.current = now;
+
+        socket.emit("location_update", {
+          bookingId: activeId,
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        });
+      },
+      (err) => {
+        console.error("GPS error:", err.message);
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 5000,
+        timeout: 10000,
+      }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [activeId]);
 
   /* ----- live updates ----- */
   const handleNewBooking = useCallback((booking) => {
@@ -208,6 +247,7 @@ export default function RiderRequests() {
           <RideMap
             pickup={toPoint(active.pickup_lat, active.pickup_lng)}
             destination={toPoint(active.destination_lat, active.destination_lng)}
+            rider={null}
           />
           <ActiveRideCard booking={active} />
 
