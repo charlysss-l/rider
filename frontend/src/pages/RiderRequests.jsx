@@ -213,8 +213,8 @@ export default function RiderRequests() {
   };
 
   return (
-    <div className="max-w-xl mx-auto">
-      <div className="flex items-center justify-between">
+    <div className="min-h-screen w-full max-w-xl mx-auto bg-page text-ink p-10">     
+     <div className="flex items-center justify-between">
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">Ride requests</h1>
         <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
           <span className={`w-2 h-2 rounded-full ${connected ? "bg-ok" : "bg-line"}`} />

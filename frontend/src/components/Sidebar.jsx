@@ -27,7 +27,7 @@ export default function Sidebar({
 
             {/* Section Heading */}
             {section.title && (
-              <p className="px-3 mb-2 text-xs font-bold uppercase tracking-wider text-muted">
+              <p className="px-3 mb-2 text-xs uppercase tracking-wider text-gray-400">
                 {section.title}
               </p>
             )}
@@ -41,7 +41,7 @@ export default function Sidebar({
                   className={({ isActive }) =>
                     `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                       isActive
-                        ? "bg-brand-50 text-brand-700"
+                        ? "bg-blue-600 text-white shadow-sm"
                         : "text-muted hover:bg-page hover:text-ink"
                     }`
                   }

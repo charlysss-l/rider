@@ -42,7 +42,7 @@ export default function RiderProfile() {
   const approved = profile?.approval_status === "approved";
 
   return (
-    <div className="max-w-xl mx-auto">
+    <div className="max-w-xl mx-auto p-10">
       <h1 className="text-2xl font-extrabold tracking-tight text-ink">Rider profile</h1>
       <p className="text-sm text-muted mb-4">Manage your verification and availability.</p>
 

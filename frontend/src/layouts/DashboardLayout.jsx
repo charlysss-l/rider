@@ -15,7 +15,7 @@ export default function DashboardLayout() {
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen bg-page text-ink">
       <Sidebar
         logo="RideApp"
         navItems={navItems}
@@ -23,7 +23,7 @@ export default function DashboardLayout() {
         onSignOut={handleSignOut}
       />
 
-      <main className="flex-1 p-8">
+      <main className="flex-1 min-w-0 min-h-screen bg-page text-ink p-0">
         <Outlet />
       </main>
     </div>

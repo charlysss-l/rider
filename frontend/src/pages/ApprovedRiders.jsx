@@ -110,7 +110,7 @@ export default function ApprovedRiders() {
   ];
 
   return (
-    <div>
+    <div className="p-10">
       <h1 className="text-2xl font-bold text-gray-900 mb-1">
         Approved Riders
       </h1>

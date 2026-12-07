@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
-/* ---------- Theme tokens: light (default) ---------- */
+/* Light mode */
 :root {
   color-scheme: light;
+
   --bg: #f4f6f5;
   --card: #ffffff;
   --tx: #14201a;
@@ -11,17 +12,24 @@
 
   --gs: #e5f6ec;
   --brand-text: #007537;
-
-  --ok: #00a84f;   --ok-soft: #e5f6ec;
-  --bad: #e5484d;  --bad-soft: #fdecec;
-  --warn: #b7791f; --warn-soft: #fff6df;
-  --info: #2563eb; --info-soft: #e8f0ff;
 }
 
-/* ---------- Dark: follows the device unless the user chose light ---------- */
+/* Dark mode */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0e1512;
+  --card: #17211c;
+  --tx: #eaf2ee;
+  --mut: #8fa097;
+  --bd: #26332c;
+}
+
+/* Automatic dark mode */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
     color-scheme: dark;
+
     --bg: #0e1512;
     --card: #17211c;
     --tx: #eaf2ee;
@@ -30,55 +38,18 @@
 
     --gs: #10331f;
     --brand-text: #3ddc84;
-
-    --ok: #3ddc84;   --ok-soft: #10331f;
-    --bad: #ff6b70;  --bad-soft: #3a1c1e;
-    --warn: #f0c36a; --warn-soft: #3a2e12;
-    --info: #6ea0ff; --info-soft: #14284d;
   }
 }
 
-/* ---------- Dark: manual toggle ---------- */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0e1512;
-  --card: #17211c;
-  --tx: #eaf2ee;
-  --mut: #8fa097;
-  --bd: #26332c;
-
-  --gs: #10331f;
-  --brand-text: #3ddc84;
-
-  --ok: #3ddc84;   --ok-soft: #10331f;
-  --bad: #ff6b70;  --bad-soft: #3a1c1e;
-  --warn: #f0c36a; --warn-soft: #3a2e12;
-  --info: #6ea0ff; --info-soft: #14284d;
-}
-
-/* ---------- Map tokens to Tailwind utilities ---------- */
+/* Tailwind theme */
 @theme inline {
   --color-page: var(--bg);
   --color-card: var(--card);
   --color-ink: var(--tx);
   --color-muted: var(--mut);
   --color-line: var(--bd);
-
-  --color-ok: var(--ok);       --color-ok-soft: var(--ok-soft);
-  --color-bad: var(--bad);     --color-bad-soft: var(--bad-soft);
-  --color-warn: var(--warn);   --color-warn-soft: var(--warn-soft);
-  --color-info: var(--info);   --color-info-soft: var(--info-soft);
-
-  --color-brand-50: var(--gs);
-  --color-brand-100: #c8ecd7;
-  --color-brand-500: #00a84f;
-  --color-brand-600: #008f43;
-  --color-brand-700: var(--brand-text);
-
-  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-/* ---------- Base ---------- */
 body {
   background: var(--bg);
   color: var(--tx);

@@ -483,7 +483,7 @@ export default function BookRide() {
 
   /* ---------- Booking form ---------- */
   return (
-    <div className="max-w-md mx-auto">
+    <div className="max-w-md mx-auto p-10">
 
       <div className="mb-4">
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">
