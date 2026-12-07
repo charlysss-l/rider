@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { createBooking, getMyBookings, updateBookingStatus } from "../services/booking.service";
 import useSocketEvent from "../hooks/useSocketEvent";
-import { InputField, Button, ActiveRideCard } from "../components";
+import { InputField, Button, ActiveRideCard, RideMap } from "../components";
+import { toPoint } from "../utils/geo";
 
 /* ---------- Fare settings (change these to fit your pricing) ---------- */
 const BASE_FARE = 35;
@@ -31,43 +32,23 @@ async function geocode(query) {
   return data[0] ? { lat: Number(data[0].lat), lng: Number(data[0].lon) } : null;
 }
 
-async function drivingKm(a, b) {
+async function drivingRoute(a, b) {
   const res = await fetch(
-    `https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`
+    `https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`
   );
-  const data = await res.json();
-  return data.routes?.[0] ? data.routes[0].distance / 1000 : null;
-}
 
-/* ---------- Map card (placeholder, same look as the mockup) ---------- */
-function MapPlaceholder({ km }) {
-  return (
-    <div
-      className="relative h-56 rounded-2xl border border-line overflow-hidden mb-4 bg-page"
-      style={{
-        backgroundImage:
-          "linear-gradient(var(--bd) 1px, transparent 1px), linear-gradient(90deg, var(--bd) 1px, transparent 1px)",
-        backgroundSize: "36px 36px",
-      }}
-    >
-      <svg viewBox="0 0 400 230" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
-        <path
-          d="M70 170 C130 170 140 90 220 100 S320 60 335 55"
-          fill="none"
-          stroke="#00a84f"
-          strokeWidth="5"
-          strokeLinecap="round"
-        />
-      </svg>
-      <span className="absolute left-[15%] top-[70%] w-4 h-4 rounded-full bg-ok border-[3px] border-card shadow" />
-      <span className="absolute left-[82%] top-[20%] w-4 h-4 rounded-full bg-bad border-[3px] border-card shadow" />
-      {km != null && (
-        <span className="absolute left-3 top-3 px-3 py-1 rounded-full bg-card border border-line text-xs font-semibold text-ink shadow">
-          {km.toFixed(1)} km
-        </span>
-      )}
-    </div>
-  );
+  const data = await res.json();
+  const route = data.routes?.[0];
+
+  if (!route) return null;
+
+  return {
+    km: route.distance / 1000,
+    path: route.geometry.coordinates.map(([lng, lat]) => ({
+      lat,
+      lng,
+    })),
+  };
 }
 
 export default function BookRide() {
@@ -80,9 +61,10 @@ export default function BookRide() {
   const [restoring, setRestoring] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
-  const [quote, setQuote] = useState(null); // { km, fare, from, to }
+  const [quote, setQuote] = useState(null);
   const [quoting, setQuoting] = useState(false);
   const [quoteError, setQuoteError] = useState("");
+  const [savedRoute, setSavedRoute] = useState(null);
 
   /* Auto-calculate the fare when both addresses are filled in */
   useEffect(() => {
@@ -104,21 +86,30 @@ export default function BookRide() {
         if (cancelled) return;
 
         if (!from || !to) {
-          setQuoteError("We couldn't find one of the addresses. Try adding the city, e.g. “Imus, Cavite”.");
+          setQuoteError("We couldn't find one of the addresses. Try adding the city, e.g. Imus, Cavite.");
           return;
         }
 
-        const km = await drivingKm(from, to);
+        const route = await drivingRoute(from, to);
         if (cancelled) return;
 
-        if (km == null) {
+        if (!route) {
           setQuoteError("We couldn't find a route between those places.");
           return;
         }
 
-        setQuote({ km, fare: calcFare(km), from, to });
+        setQuote({
+          km: route.km,
+          path: route.path,
+          fare: calcFare(route.km),
+          from,
+          to,
+        });
+
       } catch {
-        if (!cancelled) setQuoteError("Couldn't calculate the fare. Check your connection.");
+        if (!cancelled) {
+          setQuoteError("Couldn't calculate the fare. Check your connection.");
+        }
       } finally {
         if (!cancelled) setQuoting(false);
       }
@@ -141,6 +132,33 @@ export default function BookRide() {
       .catch(() => {})
       .finally(() => setRestoring(false));
   }, []);
+
+  useEffect(() => {
+    if (!booking) return;
+    
+    const pickup = toPoint(booking.pickup_lat, booking.pickup_lng);
+
+    const destination = toPoint(
+      booking.destination_lat,
+      booking.destination_lng
+    );
+
+    if (!pickup || !destination) return;
+
+    let cancelled = false;
+
+    drivingRoute(pickup, destination)
+      .then((route) => {
+        if (!cancelled && route) {
+          setSavedRoute(route);
+        }
+      })
+      .catch(() => {});
+    
+      return () => {
+        cancelled = true;
+      };
+  }, [booking]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -170,6 +188,8 @@ export default function BookRide() {
 
   const handleNewBooking = () => {
     setBooking(null);
+    setQuote(null);
+    setSavedRoute(null);
     setPickupAddress("");
     setDestinationAddress("");
     setPaymentMethod("cash");
@@ -196,6 +216,14 @@ export default function BookRide() {
   };
 
   /* ---------- After booking: waiting for a rider ---------- */
+  const pickupPoint = booking
+    ? toPoint(booking.pickup_lat, booking.pickup_lng)
+    : quote?.from ?? null;
+
+  const destinationPoint = booking
+    ? toPoint(booking.destination_lat, booking.destination_lng)
+    : quote?.to ?? null;
+
   if (restoring) {
     return <p className="text-sm text-muted text-center py-10">Loading…</p>;
   }
@@ -207,7 +235,12 @@ export default function BookRide() {
 
     return (
       <div className="max-w-md mx-auto">
-        <MapPlaceholder km={quote?.km} />
+        <RideMap
+          pickup={pickupPoint}
+          destination={destinationPoint}
+          path={booking ? savedRoute?.path ?? quote?.path : quote?.path}
+          km={booking ? savedRoute?.km ?? quote?.km : quote?.km}
+        />
 
         <div className="bg-card border border-line rounded-2xl p-6 text-center mb-4">
           {booking.status === "pending" && (
@@ -255,7 +288,12 @@ export default function BookRide() {
         <p className="text-sm text-muted">Where would you like to go?</p>
       </div>
 
-      <MapPlaceholder km={quote?.km} />
+      <RideMap
+        pickup={pickupPoint}
+        destination={destinationPoint}
+        path={booking ? savedRoute?.path ?? quote?.path : quote?.path}
+        km={booking ? savedRoute?.km ?? quote?.km : quote?.km}
+      />
 
       <form onSubmit={handleSubmit} className="bg-card border border-line rounded-2xl p-5">
         <InputField

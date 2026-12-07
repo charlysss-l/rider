@@ -14,3 +14,4 @@ export { default as RateModal } from "./RateModal";
 export { default as DocumentsForm } from "./DocumentsForm";
 export { default as Toggle } from "./Toggle";
 export { default as RequestCard } from "./RequestCard";
+export { default as RideMap } from "./RideMap";
