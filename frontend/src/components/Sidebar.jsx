@@ -1,3 +1,4 @@
+
 import { NavLink } from "react-router-dom";
 import useTheme from "../hooks/useTheme";
 
@@ -10,13 +11,21 @@ export default function Sidebar({
   const { theme, toggle } = useTheme();
 
   return (
-    <aside className="flex flex-col h-screen w-64 bg-card border-r border-line">
+    <aside className="flex flex-col h-screen w-64 shrink-0 bg-card border-r border-line">
 
-      {/* Logo */}
+      {/* Logo - matching Login page */}
       <div className="px-6 py-5 border-b border-line">
-        <h1 className="text-xl font-extrabold tracking-tight text-brand-500">
-          {logo}
-        </h1>
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-800 via-blue-700 to-indigo-800 text-white flex items-center justify-center shadow-sm">
+            <span className="material-icons text-2xl">
+              local_taxi
+            </span>
+          </div>
+
+          <span className="text-xl font-bold bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-800 bg-clip-text text-transparent">
+            {logo === "RideApp" ? "RideNow" : logo}
+          </span>
+        </div>
       </div>
 
       {/* Navigation */}
@@ -25,45 +34,44 @@ export default function Sidebar({
         {navItems.map((section, index) => (
           <div key={section.title || index}>
 
-            {/* Section Heading */}
             {section.title && (
-              <p className="px-3 mb-2 text-xs uppercase tracking-wider text-gray-400">
+              <p className="px-3 mb-2 text-xs uppercase tracking-wider text-muted">
                 {section.title}
               </p>
             )}
 
-            {/* Section Links */}
             <div className="space-y-1">
               {(section.items || []).map((item) => (
                 <NavLink
                   key={item.path}
                   to={item.path}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
                       isActive
-                        ? "bg-blue-600 text-white shadow-sm"
+                        ? "bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-800 text-white shadow-md"
                         : "text-muted hover:bg-page hover:text-ink"
                     }`
                   }
                 >
                   {item.icon && (
-                    <span className="w-5 h-5">{item.icon}</span>
+                    <span className="w-5 h-5 flex items-center justify-center">
+                      {item.icon}
+                    </span>
                   )}
                   {item.label}
                 </NavLink>
               ))}
             </div>
-
           </div>
         ))}
 
       </nav>
 
-      {/* User info, theme toggle, sign out */}
+      {/* User info and controls */}
       <div className="px-4 py-4 border-t border-line">
 
         <div className="flex items-center gap-2 min-w-0 mb-3">
-          <div className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center text-sm font-bold flex-shrink-0">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-800 via-blue-700 to-indigo-800 text-white flex items-center justify-center text-sm font-bold shrink-0">
             {userName ? userName.charAt(0).toUpperCase() : "?"}
           </div>
 
