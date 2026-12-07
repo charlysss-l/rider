@@ -84,18 +84,38 @@ export default function RiderProfile() {
         </div>
       )}
 
-      {profile &&
-        (profile.approval_status === "approved" ? (
-          <DescriptionList
-            items={[
-              { label: "License no.", value: profile.license_number },
-              { label: "Vehicle", value: profile.vehicle_model },
-              { label: "Plate", value: profile.vehicle_plate },
-            ]}
-          />
-        ) : (
-          <DocumentsForm profile={profile} onSubmitted={setProfile}/>
-        ))}
+      {profile && (
+        <>
+          {profile.approval_status === "approved" ? (
+            <DescriptionList
+              items={[
+                { label: "License no.", value: profile.license_number },
+                { label: "Vehicle", value: profile.vehicle_model },
+                { label: "Plate", value: profile.vehicle_plate },
+              ]}
+            />
+          ) : submitted && profile.approval_status === "pending" ? (
+            <div className="bg-card border border-line rounded-2xl p-6 text-center">
+              <div className="text-4xl mb-3">⏳</div>
+              <h2 className="text-lg font-bold text-ink">
+                Waiting for Approval
+              </h2>
+              <p className="text-sm text-muted mt-2">
+                Your documents have been successfully submitted and are currently
+                being reviewed by our admin team.
+              </p>
+              <p className="text-xs text-muted mt-3">
+                We'll update your account once your verification is complete.
+              </p>
+            </div>
+          ) : (
+            <DocumentsForm
+              profile={profile}
+              onSubmitted={setProfile}
+            />
+          )}
+        </>
+      )}
     </div>
   );
 }
