@@ -12,6 +12,8 @@ export default function Register() {
   const [role, setRole] = useState("customer");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
   const { loginUser } = useAuth();
   const navigate = useNavigate();
 
@@ -82,14 +84,25 @@ export default function Register() {
           <p className="text-xs text-gray-500 mb-3">
             Enter an 11-digit Philippine mobile number starting with 09.
           </p>
-          <InputField
-            id="password"
-            label="Password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+          <div className="relative">
+            <InputField
+              id="password"
+              label="Password"
+              type={showPassword ? "text" : "password"}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 mt-3 flex items-center justify-center text-gray-500"
+            >
+              <span className="material-icons">
+                {showPassword ? "visibility_off" : "visibility"}
+              </span>
+            </button>
+          </div>
 
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
