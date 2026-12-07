@@ -2,10 +2,26 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMyProfile, toggleOnlineStatus } from "../services/rider.service";
 import { getPendingBookings, getMyBookings, acceptBooking, updateBookingStatus, } from "../services/booking.service";
-import { Button, RequestCard, ActiveRideCard } from "../components";
+import { Button, RequestCard, ActiveRideCard , RideMap} from "../components";
 import { useSocket } from "../context/SocketContext";
 import useSocketEvent from "../hooks/useSocketEvent";
 import { peso } from "../utils/format";
+import { toPoint } from "../utils/geo";
+
+const navigateUrl = (ride) => {
+  const pickup = toPoint(ride.pickup_lat, ride.pickup_lng);
+
+  const destination = toPoint(
+    ride.destination_lat,
+    ride.destination_lng
+  );
+
+  const target = ride.status === "accepted" ? pickup : destination;
+
+  if (!target) return null;
+
+  return `https://www.google.com/maps/dir/?api=1&destination=${target.lat},${target.lng}&travelmode=driving`;
+};
 
 export default function RiderRequests() {
   const { connected } = useSocket();
@@ -189,6 +205,10 @@ export default function RiderRequests() {
       {approved && active && (
         <div>
           <p className="font-bold text-ink mb-3">Your active ride</p>
+          <RideMap
+            pickup={toPoint(active.pickup_lat, active.pickup_lng)}
+            destination={toPoint(active.destination_lat, active.destination_lng)}
+          />
           <ActiveRideCard booking={active} />
 
           {active.status === "in_progress" && active.payment_method === "cash" && (
@@ -197,6 +217,16 @@ export default function RiderRequests() {
             </p>
           )}
 
+          {navigateUrl(active) && (
+            <a
+              href={navigateUrl(active)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-center mt-3 px-4 py-3 rounded-xl border border-line bg-card text-ink text-sm font-semibold hover:bg-page"
+            >
+              Navigate
+            </a>
+          )}
           <div className="grid grid-cols-2 gap-2 mt-3">
             {active.status === "accepted" ? (
               <>
