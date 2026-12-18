@@ -17,9 +17,8 @@ export default function DashboardLayout() {
   return (
     <div className="flex min-h-screen bg-page text-ink">
       <Sidebar
-        logo="RideApp"
         navItems={navItems}
-        userName={user?.fullName}
+        user={user}
         onSignOut={handleSignOut}
       />
 
