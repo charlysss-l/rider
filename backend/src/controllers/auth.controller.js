@@ -6,6 +6,8 @@ exports.register = async (req, res) => {
   try {
     const { fullName, email, phone, password, role } = req.body;
 
+    const safeRole = role === "rider" ? "rider" : "customer";
+
     if (!fullName || !email || !phone || !password) {
       return res.status(400).json({ message: "Missing required fields" });
     }
@@ -24,7 +26,7 @@ exports.register = async (req, res) => {
       `INSERT INTO users (full_name, email, phone, password_hash, role)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id, full_name, email, phone, role`,
-      [fullName, email, phone, passwordHash, role || "customer"]
+      [fullName, email, phone, passwordHash, safeRole ]
     );
 
     const user = result.rows[0];

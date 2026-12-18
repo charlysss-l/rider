@@ -28,11 +28,18 @@ const api = async (method, path, token, body) => {
   return { status: res.status, data: await res.json().catch(() => ({})) };
 };
 
+// a different phone number per test user
+let phoneCounter = 0;
+const phone = () => "09" + String(RUN + ++phoneCounter).slice(-9);
+
 const register = async (name, role) => {
   const email = `${name}.${RUN}@test.com`;
-  const { data } = await api("POST", "/auth/register", null, {
-    fullName: name, email, phone: "09171234567", password: "test1234", role,
+  const { status, data } = await api("POST", "/auth/register", null, {
+    fullName: name, email, phone: phone(), password: "test1234", role,
   });
+  if (!data.token) {
+    throw new Error(`register ${name} failed (${status}): ${JSON.stringify(data)}`);
+  }
   return { token: data.token, email };
 };
 
@@ -70,12 +77,20 @@ async function main() {
   const cust2 = await register("sock-cust2", "customer");
   const rider1 = await register("sock-rider1", "rider"); // approved, starts offline
   const rider2 = await register("sock-rider2", "rider"); // never approved
-  const admin = (await api("POST", "/auth/login", null, { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).data;
+
+  const login = await api("POST", "/auth/login", null, { email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+  const admin = login.data;
+  if (!admin.token) {
+    throw new Error(`admin login failed (${login.status}). Check ADMIN_EMAIL and ADMIN_PASSWORD`);
+  }
 
   await api("PUT", "/rider/documents", rider1.token, DOCS);
   const pending = await api("GET", "/admin/riders/pending", admin.token);
-  const profileId = pending.data.riders.find((r) => r.email === rider1.email).id;
-  await api("PATCH", `/admin/riders/${profileId}/approval`, admin.token, { status: "approved" });
+  const entry = pending.data.riders?.find((r) => r.email === rider1.email);
+  if (!entry) {
+    throw new Error(`rider 1 is not in the pending list (${pending.status}): ${JSON.stringify(pending.data).slice(0, 200)}`);
+  }
+  await api("PATCH", `/admin/riders/${entry.id}/approval`, admin.token, { status: "approved" });
   check("rider 1 approved", true);
 
   console.log("2. Connections");

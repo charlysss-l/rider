@@ -23,6 +23,21 @@ ok()  { echo "  ✅ $1"; PASS=$((PASS+1)); }
 bad() { echo "  ❌ $1"; [ -n "${2:-}" ] && echo "     $2"; FAIL=$((FAIL+1)); }
 expect() { [ "$STATUS" = "$2" ] && ok "$1 ($STATUS)" || bad "$1: expected $2, got $STATUS" "$BODY"; }
 
+# a different phone number per test user
+ph() { printf "09%09d" $(( (RUN % 100000000) * 10 + $1 )); }
+
+# stop the whole run if a setup step failed
+need() {
+  if [ -z "$2" ] || [ "$2" = "null" ]; then
+    echo "  ⛔ setup failed: $1 (stopping, because every later check depends on it)"
+    echo "     $BODY"
+    exit 1
+  fi
+}
+
+# stop early if jq is missing
+command -v jq >/dev/null || { echo "jq is not installed. Run: brew install jq"; exit 1; }
+
 DOCS='{"licenseNumber":"N01-23-456789","vehiclePlate":"ABC 1234","vehicleModel":"Honda Click","licenseDocUrl":"https://example.com/l.jpg","governmentIdUrl":"https://example.com/id.jpg","vehicleDocUrl":"https://example.com/orcr.jpg"}'
 RIDE='{"pickupAddress":"SM City Bacoor","pickupLat":14.4,"pickupLng":120.9,"destinationAddress":"Robinsons Imus","destinationLat":14.38,"destinationLng":120.94,"estimatedFare":85,"paymentMethod":"cash"}'
 
@@ -33,26 +48,28 @@ expect "health check" 200
 
 # ---------- 2. accounts ----------
 echo "2. Accounts"
-call POST /auth/register "" "{\"fullName\":\"Cust One\",\"email\":\"cust1.$RUN@test.com\",\"phone\":\"09171234567\",\"password\":\"test1234\"}"
-expect "register customer 1" 201; CUST1=$(field .token)
+call POST /auth/register "" "{\"fullName\":\"Cust One\",\"email\":\"cust1.$RUN@test.com\",\"phone\":\"$(ph 1)\",\"password\":\"test1234\"}"
+expect "register customer 1" 201; CUST1=$(field .token); need "customer 1 token" "$CUST1"
 
-call POST /auth/register "" "{\"fullName\":\"Cust Two\",\"email\":\"cust2.$RUN@test.com\",\"phone\":\"09171234567\",\"password\":\"test1234\"}"
-expect "register customer 2" 201; CUST2=$(field .token)
+call POST /auth/register "" "{\"fullName\":\"Cust Two\",\"email\":\"cust2.$RUN@test.com\",\"phone\":\"$(ph 2)\",\"password\":\"test1234\"}"
+expect "register customer 2" 201; CUST2=$(field .token); need "customer 2 token" "$CUST2"
 
-call POST /auth/register "" "{\"fullName\":\"Rider One\",\"email\":\"rider1.$RUN@test.com\",\"phone\":\"09171234567\",\"password\":\"test1234\",\"role\":\"rider\"}"
-expect "register rider 1" 201; RIDER1=$(field .token); RIDER1_ID=$(field .user.id)
+call POST /auth/register "" "{\"fullName\":\"Rider One\",\"email\":\"rider1.$RUN@test.com\",\"phone\":\"$(ph 3)\",\"password\":\"test1234\",\"role\":\"rider\"}"
+expect "register rider 1" 201; RIDER1=$(field .token); RIDER1_ID=$(field .user.id); need "rider 1 token" "$RIDER1"
 
-call POST /auth/register "" "{\"fullName\":\"Rider Two\",\"email\":\"rider2.$RUN@test.com\",\"phone\":\"09171234567\",\"password\":\"test1234\",\"role\":\"rider\"}"
-expect "register rider 2 (stays unapproved)" 201; RIDER2=$(field .token)
+call POST /auth/register "" "{\"fullName\":\"Rider Two\",\"email\":\"rider2.$RUN@test.com\",\"phone\":\"$(ph 4)\",\"password\":\"test1234\",\"role\":\"rider\"}"
+expect "register rider 2 (stays unapproved)" 201; RIDER2=$(field .token); need "rider 2 token" "$RIDER2"
 
 call POST /auth/login "" "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
-expect "admin login" 200; ADMIN=$(field .token)
+expect "admin login" 200; ADMIN=$(field .token); need "admin token (does the admin account exist?)" "$ADMIN"
 
 call POST /auth/login "" "{\"email\":\"cust1.$RUN@test.com\",\"password\":\"wrong-password\"}"
 expect "wrong password is refused" 401
 
-call POST /auth/register "" "{\"fullName\":\"Sneaky\",\"email\":\"sneaky.$RUN@test.com\",\"phone\":\"09171234567\",\"password\":\"test1234\",\"role\":\"admin\"}"
-[ "$(field .user.role)" != "admin" ] && ok "can't self-register as admin" || bad "ANYONE CAN REGISTER AS ADMIN. Fix register(): const safeRole = role === 'rider' ? 'rider' : 'customer'"
+call POST /auth/register "" "{\"fullName\":\"Sneaky\",\"email\":\"sneaky.$RUN@test.com\",\"phone\":\"$(ph 5)\",\"password\":\"test1234\",\"role\":\"admin\"}"
+[ "$STATUS" = "201" ] && [ "$(field .user.role)" != "admin" ] \
+  && ok "can't self-register as admin" \
+  || bad "ANYONE CAN REGISTER AS ADMIN (or the request failed). Use: const safeRole = role === 'rider' ? 'rider' : 'customer'" "$BODY"
 
 # ---------- 3. rider verification ----------
 echo "3. Rider verification"
@@ -66,6 +83,7 @@ call GET /admin/riders/pending "$ADMIN"
 expect "admin lists pending riders" 200
 PROFILE_ID=$(echo "$BODY" | jq -r --arg e "rider1.$RUN@test.com" '.riders[] | select(.email==$e) | .id')
 [ -n "$PROFILE_ID" ] && ok "rider 1 appears in the pending list" || bad "rider 1 missing from the pending list" "$BODY"
+need "rider 1 profile id" "$PROFILE_ID"
 
 call PATCH "/admin/riders/$PROFILE_ID/approval" "$ADMIN" '{"status":"approved"}'
 expect "admin approves rider 1" 200
@@ -76,7 +94,7 @@ expect "approved rider goes online" 200
 # ---------- 4. happy path ----------
 echo "4. Ride: book, accept, start, complete"
 call POST /bookings "$CUST1" "$RIDE"
-expect "customer books a ride" 201; B1=$(field .booking.id)
+expect "customer books a ride" 201; B1=$(field .booking.id); need "booking 1 id" "$B1"
 
 call GET /bookings/pending "$RIDER1"
 echo "$BODY" | jq -e --arg id "$B1" '.bookings | map(.id|tostring) | index($id)' >/dev/null \
@@ -128,7 +146,7 @@ call POST /bookings "$CUST1" '{"pickupAddress":""}'
 expect "booking without addresses is refused" 400
 
 call POST /bookings "$CUST1" "$RIDE"
-expect "customer 1 books a second ride" 201; B2=$(field .booking.id)
+expect "customer 1 books a second ride" 201; B2=$(field .booking.id); need "booking 2 id" "$B2"
 
 call PATCH "/bookings/$B1/status" "$CUST2" '{"status":"cancelled"}'
 expect "another customer can't touch someone else's booking" 403
@@ -155,7 +173,7 @@ call PATCH "/bookings/$B2/accept" "$RIDER1"
 expect "rider accepts the second ride" 200
 
 call POST /bookings "$CUST2" "$RIDE"
-expect "customer 2 books a ride" 201; B3=$(field .booking.id)
+expect "customer 2 books a ride" 201; B3=$(field .booking.id); need "booking 3 id" "$B3"
 call PATCH "/bookings/$B3/accept" "$RIDER1"
 expect "rider can't accept a second ride while busy" 409
 
