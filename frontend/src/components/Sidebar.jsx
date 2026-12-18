@@ -58,7 +58,7 @@ export default function Sidebar({
       {/* Sidebar */}
       <aside
         className={`
-          fixed lg:static top-0 left-0 z-50
+          fixed lg:sticky top-0 left-0 z-50
           flex flex-col h-screen w-64 shrink-0
           bg-card border-r border-line
           transition-transform duration-300
