@@ -184,14 +184,6 @@ Never commit actual credentials or secret keys to GitHub.
 - Environment variables for sensitive configuration.
 - Prevention of unauthorized administrator self-registration.
 
-## Future Improvements
-
-- Enhanced ride tracking and location accuracy.
-- Improved booking notifications.
-- Additional payment gateway integration.
-- More detailed analytics and reporting.
-- Further performance and accessibility improvements.
-
 ## Author
 
 **Charlize Nadela**
