@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getDashboardStats, getDashboardRevenue, getDashboardRides } from "../services/dashboard.service";
+import {
+  getDashboardStats,
+  getDashboardRevenue,
+  getDashboardRides
+} from "../services/dashboard.service";
 import { StatCard, Button, Table } from "../components";
 import { getPendingRiders } from "../services/admin.service";
 
-const peso = (n) => 
-  `₱${Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+const peso = (n) =>
+  `₱${Number(n || 0).toLocaleString("en-PH", {
+    minimumFractionDigits: 2
+  })}`;
 
 function SectionTitle({ children }) {
   return (
@@ -14,7 +20,6 @@ function SectionTitle({ children }) {
     </h2>
   );
 }
-
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
@@ -44,7 +49,6 @@ export default function AdminDashboard() {
       setStats(statsRes.data);
       setRevenue(revenueRes.data);
       setRides(ridesRes.data);
-
       setPendingRiders(ridersRes.data.riders || []);
 
     } catch (err) {
@@ -63,14 +67,20 @@ export default function AdminDashboard() {
   }, []);
 
   if (loading) {
-    return <p className="text-sm text-gray-500">Loading dashboard...</p>;
+    return (
+      <div className="p-4 sm:p-6 lg:p-10">
+        <p className="text-sm text-gray-500">Loading dashboard...</p>
+      </div>
+    );
   }
 
   if (error) {
     return (
-      <div>
+      <div className="p-4 sm:p-6 lg:p-10">
         <p className="text-sm text-red-500 mb-4">{error}</p>
-        <Button variant="outline" onClick={fetchAll}>Retry</Button>
+        <Button variant="outline" onClick={fetchAll}>
+          Retry
+        </Button>
       </div>
     );
   }
@@ -102,7 +112,7 @@ export default function AdminDashboard() {
       key: "status",
       label: "Status",
       render: () => (
-        <span className="px-3 py-1 rounded-full bg-orange-100 text-orange-700 font-xs font-semibold">
+        <span className="px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-semibold">
           Pending
         </span>
       ),
@@ -123,27 +133,31 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="space-y-10 p-10">
+    <div className="w-full min-w-0 space-y-8 p-4 sm:p-6 lg:p-10">
 
-      <div className="flex items-center justify-between">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink">
             Admin Dashboard
           </h1>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted">
             Platform overview
           </p>
         </div>
 
-        <Button variant="outline" onClick={fetchAll}>
-          Refresh
-        </Button>
+        <div className="shrink-0">
+          <Button variant="outline" onClick={fetchAll}>
+            Refresh
+          </Button>
+        </div>
       </div>
 
+      {/* Overview */}
       <section>
         <SectionTitle>Overview</SectionTitle>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
           <StatCard
             label="Total Customers"
             value={stats.totalCustomers}
@@ -160,7 +174,7 @@ export default function AdminDashboard() {
             subtext="Online now"
           />
 
-          <Link to="/rider-approvals" className="block">
+          <Link to="/rider-approvals" className="block min-w-0">
             <StatCard
               label="Pending Approvals"
               value={stats.pendingApprovals}
@@ -176,10 +190,11 @@ export default function AdminDashboard() {
         </div>
       </section>
 
+      {/* Revenue */}
       <section>
         <SectionTitle>Revenue</SectionTitle>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <StatCard
             label="Today"
             value={peso(revenue.today)}
@@ -202,10 +217,11 @@ export default function AdminDashboard() {
         </div>
       </section>
 
+      {/* Rides */}
       <section>
         <SectionTitle>Rides</SectionTitle>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
           <StatCard
             label="Total Bookings"
             value={rides.totalBookings}
@@ -223,8 +239,9 @@ export default function AdminDashboard() {
         </div>
       </section>
 
-      <section>
-        <div className="flex items-center justify-between mb-4">
+      {/* Pending Rider Approvals */}
+      <section className="min-w-0">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
           <div>
             <SectionTitle>Pending Rider Approval</SectionTitle>
 
@@ -241,11 +258,13 @@ export default function AdminDashboard() {
           </Link>
         </div>
 
-        <Table
-          columns={riderColumns}
-          data={pendingRiders}
-          emptyMessage="No pending rider applications."
-        />
+        <div className="w-full overflow-x-auto">
+          <Table
+            columns={riderColumns}
+            data={pendingRiders}
+            emptyMessage="No pending rider applications."
+          />
+        </div>
       </section>
 
     </div>
